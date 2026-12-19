@@ -9,6 +9,7 @@ import time
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 import studio_core as core
+import gpio_sample
 from virtual_board import Board,LED,MODER,ODR,SAFE_COMMANDS,STATS,FAULT,snapshot,symbols
 
 DEFAULT=("list thread","list timer","list device","list msgqueue","free","stats","led status")
@@ -109,9 +110,11 @@ def trace(project=core.DEMO,duration_ms=3200,interval_ms=60):
             timer=next((x for x in timers if x["name"]=="blink9" and x["running"]),None)
             if not timer:raise RuntimeError("The requested demo has no active blink9 timer.")
             samples=[]
+            read_retries=0
             begin=time.monotonic()
             for _ in range(duration_ms//interval_ms):
-                data=board.read_words([ODR,MODER,*addresses.values()])
+                data,retries=gpio_sample.read_stable(board.read_word_values,addresses,ODR,MODER)
+                read_retries+=retries
                 r={name:data[addr] for name,addr in addresses.items()}
                 samples.append(dict(host_ms=round((time.monotonic()-begin)*1000),tick=r["rt_tick"],
                                     pf9=(data[ODR]>>9)&1,output_mode=(data[MODER]>>18)&3,auto=r["automatic"],
@@ -128,6 +131,7 @@ def trace(project=core.DEMO,duration_ms=3200,interval_ms=60):
                 "configured":all(x["output_mode"]==1 and x["auto"]==1 for x in samples),
                 "queue_advances":end["received"]>samples[0]["received"],
                 "queue_ok":not any(x["gaps"] or x["errors"] for x in samples) and end["gaps"]==end["errors"]==0,
+                "counter_matches_pin":gpio_sample.counts_agree(samples),
                 "edges_observed":len(transitions)>0}
         path=core.simulation_logs(project)/"scope.csv"
         import io
@@ -142,7 +146,7 @@ def trace(project=core.DEMO,duration_ms=3200,interval_ms=60):
                  "fresh_instance":True,"elf_sha256":ident["sha256"],"samples":len(samples),"csv":str(path),
                  "csv_sha256":core.file_sha256(path),"first":samples[0],"last":samples[-1],"queue_after":end,
                  "configured_half_period_ticks":timer["period_ticks"],"changes_seen":len(transitions),
-                 "missed_flip_estimate":missed,"transition_windows":transitions[:15],"checks":checks,
-                 "note":"独立虚拟板。电平与变量逐项读取，时间区间按 guest tick 估算。采样可能错过短脉冲，无法代替真实示波器。"}
+                 "monitor_read_retries":read_retries,"missed_flip_estimate":missed,"transition_windows":transitions[:15],"checks":checks,
+                 "note":"独立虚拟板。逐项读取，前后复查 PF9 和翻转计数，读数变化时整组重读。时间区间按 guest tick 估算。采样可能错过短脉冲，无法代替真实示波器。"}
         _save(path.with_suffix(".json"),json.dumps(summary,ensure_ascii=False,indent=2)+"\n")
         return summary

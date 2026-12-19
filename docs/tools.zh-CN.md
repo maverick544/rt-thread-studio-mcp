@@ -64,7 +64,7 @@ $env:RTTHREAD_MCP_HOME = (Resolve-Path .\MCP).Path
 | `studio_verify` | 组合构建、链接审计及两组测试。核对 `stage`、`same_binary` 和通过数。`report=true` 还会采样并生成报告。 |
 | `studio_results` | 核对当前产物与历史结果。必须同时检查 `current_build` 和 `all_passed`。 |
 | `studio_console` | 在独立虚拟板读取允许的 FinSH 命令，如 `list timer`、`stats`、`led status`。 |
-| `studio_trace` | 从全新仿真实例采样并写入 CSV 与 JSON。时长 1,000～12,000 ms，间隔 30～400 ms，时长整除间隔的商不超过 240。 |
+| `studio_trace` | 从全新仿真实例采样并写入 CSV 与 JSON。时长 1,000～12,000 ms，间隔 30～400 ms，时长整除间隔的商不超过 240。新采样的 `monitor_read_retries` 统计整组重读次数，`checks.counter_matches_pin` 检查计数变化的奇偶与电平变化是否一致。 |
 | `studio_report` | 生成交互 HTML 及 CSV。`capture=false` 复用当前构建的已有采样，默认重新采样。 |
 | `studio_panel` | 打开或操作实时 QEMU 面板。先查归属。灯态读顶层字段，`command` 是先前命令的回执。 |
 

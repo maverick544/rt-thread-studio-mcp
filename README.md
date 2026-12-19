@@ -4,7 +4,7 @@
 
 Local stdio MCP server for RT-Thread Studio on Windows. Replay the recorded trace on any machine with Python, or build and debug a new STM32F407 QEMU project with Studio. This independent project does not program physical boards.
 
-[图文使用说明](docs/guide.zh-CN.md) · [打印版 PDF](docs/guide.zh-CN.pdf) · [离线网页源码](docs/guide.zh-CN.html) · [工具与接口](docs/tools.zh-CN.md) · [验收记录](docs/verification.zh-CN.md) · [Skill 入口](skills/rt-thread-studio/SKILL.md)
+[图文使用说明](docs/guide.zh-CN.md) · [打印版 PDF](docs/guide.zh-CN.pdf) · [离线网页源码](docs/guide.zh-CN.html) · [工具与接口](docs/tools.zh-CN.md) · [验收记录](docs/verification.zh-CN.md) · [DeepSeek 与其他客户端](docs/clients.zh-CN.md) · [Skill 入口](skills/rt-thread-studio/SKILL.md)
 
 ![PF9 低电平点亮，三个脉冲长短长。图中标出一次完整的 K 和各边沿的采样区间。](docs/images/05-pf9-scope.svg)
 
@@ -63,6 +63,8 @@ $info.results.studio_projects
 结果中的 `path` 是工程位置，`report` 是本机可交互的 HTML，`trace` 和 `csv` 是同一批采样。打开报告后可拖动滑块查看真实采样值。重建会使旧固件证据失效。若中断，请先查 `studio_projects` 和 `studio_results`，保留已创建的内容。
 
 ## 接入智能体
+
+[跨客户端实测与复现](docs/clients.zh-CN.md)包含 DeepSeek Harness 官方连接器、JavaScript SDK、Codex、Claude Code 和 VS Code 的接入范围。DeepSeek 示例在本地独立运行，可从零创建第二个摩尔斯信标 N，不会改动桌面端的配置。
 
 **原生 MCP 客户端**使用本地 stdio。以仓库位于 `D:\src\rt-thread-studio-mcp` 为例。替换下列三个绝对路径，按宿主格式注册服务名 `rtthread_studio`。
 

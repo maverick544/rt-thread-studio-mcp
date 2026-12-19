@@ -117,6 +117,10 @@ class Board:
         return record
 
     def read_words(self, addresses):
+        return dict(zip(addresses, self.read_word_values(addresses)))
+
+    def read_word_values(self, addresses):
+        """Retain duplicate addresses for snapshots bracketed by guard reads."""
         self._select(True)
         if not addresses or len(addresses) > 12: raise ValueError("Invalid monitor request")
         for a in addresses:
@@ -126,10 +130,10 @@ class Board:
             if len(self.data) > 192000: self.data = self.data[-4096:]
             start = len(self.data)
         self._write("".join(f"xp /1wx 0x{a:08x}\n" for a in addresses).encode("ascii"))
-        words = {}
+        words = []
         for address in addresses:
             m = self._wait(re.compile(rf"0*{address:08x}:\s*0x([0-9a-f]{{8}})",re.I), start)
-            words[address] = int(m[1],16)
+            words.append(int(m[1],16))
             start = m.end()
         return words
 
