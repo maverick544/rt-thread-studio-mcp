@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="365" viewBox="0 0 1000 365" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">从核对固件到写入目标板</title><desc id="desc">预览不连接硬件。确认后探测目标设备。再次确认后才可覆盖涉及扇区、写入、校验并复位。</desc>
+<rect x="1" y="1" width="998" height="363" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">从核对固件到写入目标板</text>
+<text x="971" y="47" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">前一步通过后，仍需确认下一步</text>
+<rect x="26" y="80" width="281" height="184" rx="9" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="166" y="117" font-size="24" font-weight="700" fill="#1E5083" text-anchor="middle">1　离线预览</text>
+<text x="166" y="154" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle" font-family="Consolas, Menlo, monospace">preview</text>
+<text x="166" y="205" font-size="22" font-weight="500" fill="#112D46" text-anchor="middle">核实工程和 ELF</text>
+<text x="166" y="239" font-size="22" font-weight="500" fill="#112D46" text-anchor="middle">记录计划摘要</text>
+<rect x="359" y="80" width="281" height="184" rx="9" fill="#FFF3DA" stroke="none" stroke-width="1.5"/>
+<text x="499" y="117" font-size="24" font-weight="700" fill="#8C4900" text-anchor="middle">2　连接探测</text>
+<text x="499" y="154" font-size="23" font-weight="700" fill="#8C4900" text-anchor="middle" font-family="Consolas, Menlo, monospace">probe</text>
+<text x="499" y="205" font-size="22" font-weight="500" fill="#112D46" text-anchor="middle">核实探针序列号</text>
+<text x="499" y="239" font-size="22" font-weight="500" fill="#112D46" text-anchor="middle">读取目标芯片 UID</text>
+<rect x="692" y="80" width="281" height="184" rx="9" fill="#FFEDE3" stroke="none" stroke-width="1.5"/>
+<text x="832" y="117" font-size="24" font-weight="700" fill="#8D340C" text-anchor="middle">3　写入与校验</text>
+<text x="832" y="154" font-size="23" font-weight="700" fill="#8D340C" text-anchor="middle" font-family="Consolas, Menlo, monospace">program</text>
+<text x="832" y="205" font-size="22" font-weight="500" fill="#112D46" text-anchor="middle">覆盖所涉扇区</text>
+<text x="832" y="239" font-size="22" font-weight="500" fill="#112D46" text-anchor="middle">校验并复位目标板</text>
+<path d="M315 172H349 m-8 -6 l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M648 172H682 m-8 -6 l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="26" y="284" width="947" height="57" rx="9" fill="#F2F6FA" stroke="none" stroke-width="1.5"/>
+<text x="500" y="321" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">停止条件　型号、探针、目标 UID、固件摘要或接线任一不符，回到预览重新核对。</text>
+</svg>

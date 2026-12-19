@@ -65,7 +65,7 @@ class Wizard:
             browse = ttk.Button(body, text="浏览…", width=9, command=lambda v=value: self.browse(v))
             browse.grid(row=n, column=2, sticky="ew")
             self.controls.extend((browse, entry))
-        self.text(body, "已实测 Studio 2.3.1 及配套工具链。服务目录请选英文空文件夹或原安装目录。", 9, SOFT).grid(
+        self.text(body, "已实测 Studio 2.3.1。工具链可按需准备。服务目录请选英文空文件夹或原安装目录。", 9, SOFT).grid(
             row=6, column=0, columnspan=3, sticky="w", pady=(2, 11))
         self.bar = ttk.Progressbar(body, mode="determinate", maximum=100)
         self.bar.grid(row=7, column=0, columnspan=3, sticky="ew", pady=(0, 5))

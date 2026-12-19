@@ -18,3 +18,16 @@ integration tools, documentation and examples are provided under the Apache
 License, Version 2.0. This repository does not redistribute RT-Thread Studio,
 its installed plugins, compiler toolchains, GDB, QEMU or their binaries.
 The product names belong to their respective owners.
+
+MCP/board_templates/cortex-m3/context_gcc.S and cpuport.c are unmodified
+copies from RT-Thread v5.2.1 libcpu/arm/cortex-m3 (Apache-2.0, original
+notices retained). Generated linker scripts adapt the Explorer layout for
+the selected MCU. Board code in MCP/board_templates is for this project.
+
+MCP/sdk-catalog.json is a metadata snapshot based on the Apache-2.0
+RT-Thread-Studio/sdk-index repository at b27db4c1dbc1b47c6f498ef4fcb98b1563315cfd
+and package manifests from the listed RT-Thread-Studio public GitHub archives.
+https://github.com/RT-Thread-Studio/sdk-index
+The catalogue adds package filters, file digests and identifiers. The
+toolchains, support packages and debugger software are acquired separately
+on request and remain subject to their respective upstream terms.

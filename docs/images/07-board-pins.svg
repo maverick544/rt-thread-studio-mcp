@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="398" viewBox="0 0 1000 398" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">外设如何占用引脚</title><desc id="desc">中央为芯片，示例选择 PA9 与 PA10 作为串口、PF9 接低有效 LED、PA0 为模拟输入、PA6 输出 PWM。这张图只说明配置关系。</desc>
+<rect x="1" y="1" width="998" height="396" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">外设如何占用引脚</text>
+<text x="971" y="47" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">配置示例，接线以实板为准</text>
+<rect x="340" y="95" width="319" height="207" rx="9" fill="#112D46" stroke="none" stroke-width="1.5"/>
+<rect x="473" y="132" width="54" height="54" rx="6" fill="#112D46" stroke="#7DE0CB" stroke-width="3"/>
+<rect x="486" y="145" width="28" height="28" rx="4" fill="#112D46" stroke="#7DE0CB" stroke-width="2.5"/>
+<path d="M484 131v-8 M484 187v8 M472 143h-8 M528 143h8" fill="none" stroke="#7DE0CB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M500 131v-8 M500 187v8 M472 159h-8 M528 159h8" fill="none" stroke="#7DE0CB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M516 131v-8 M516 187v8 M472 175h-8 M528 175h8" fill="none" stroke="#7DE0CB" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="493" cy="152" r="2.5" fill="#7DE0CB"/>
+<text x="500" y="234" font-size="26" font-weight="700" fill="#FFFFFF" text-anchor="middle" font-family="Consolas, Menlo, monospace">STM32F407ZG</text>
+<text x="500" y="269" font-size="20" font-weight="500" fill="#B9D3E1" text-anchor="middle">引脚分配示例</text>
+<rect x="26" y="82" width="256" height="104" rx="9" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="154" y="122" font-size="22" font-weight="700" fill="#1E5083" text-anchor="middle">UART  TX / RX</text>
+<text x="154" y="161" font-size="25" font-weight="700" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">PA9  /  PA10</text>
+<path d="M282 127h58" fill="none" stroke="#1E5083" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="282" cy="127" r="4" fill="#1E5083"/>
+<path d="M282 141h58" fill="none" stroke="#1E5083" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="282" cy="141" r="4" fill="#1E5083"/>
+<rect x="26" y="210" width="256" height="104" rx="9" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="154" y="250" font-size="22" font-weight="700" fill="#1E5083" text-anchor="middle">ADC  模拟输入</text>
+<text x="154" y="289" font-size="25" font-weight="700" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">PA0</text>
+<path d="M282 262h58" fill="none" stroke="#1E5083" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="282" cy="262" r="4" fill="#1E5083"/>
+<rect x="717" y="82" width="256" height="104" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="845" y="122" font-size="22" font-weight="700" fill="#006E63" text-anchor="middle">GPIO  指示灯</text>
+<text x="845" y="161" font-size="25" font-weight="700" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">PF9</text>
+<path d="M659 134h58" fill="none" stroke="#006E63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="717" cy="134" r="4" fill="#006E63"/>
+<rect x="717" y="210" width="256" height="104" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="845" y="250" font-size="22" font-weight="700" fill="#006E63" text-anchor="middle">PWM  波形输出</text>
+<text x="845" y="289" font-size="25" font-weight="700" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">PA6</text>
+<path d="M659 262h58" fill="none" stroke="#006E63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="717" cy="262" r="4" fill="#006E63"/>
+<text x="500" y="367" font-size="21" font-weight="500" fill="#405B70" text-anchor="middle">每个引脚先确认板上用途，再分配信号。上电前检查负载、复用和有效电平。</text>
+</svg>

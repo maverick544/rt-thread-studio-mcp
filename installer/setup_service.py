@@ -35,11 +35,18 @@ def profile_plan(target, home, skill, history):
     ordinary(local(target.skill, "Skill 文件夹"))
     ensure(target.name == "portable" or all(not item.is_relative_to(home.parent)
            and not home.parent.is_relative_to(item) for item in (path, target.skill)), "请将服务目录和客户端目录分开。")
+    # A shared Skill file is recorded once, under whichever VS Code profile
+    # wrote it. The latest receipt for that exact path wins across both profiles.
+    shared = {"copilot", "vscode"}
+    skill_hosts = shared if target.name in shared else {target.name}
     known = {}
     for event in history:
         for item in event:
-            if item["host"] == target.name:
-                known[Path(item["path"])] = item["new"]
+            key = item["key"]
+            if item["host"] in skill_hosts and key != "config" and key in skill:
+                dest = target.skill / key
+                if Path(item["path"]) == dest:
+                    known[dest] = item["new"]
     try:
         before = read(path)
         snippet = client_config.render(target.format, home, planned=True)

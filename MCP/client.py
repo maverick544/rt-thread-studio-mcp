@@ -57,7 +57,10 @@ async def request(opt):
             methods = [t.name for t in catalog.tools]
             answer = {"server":hello.serverInfo.name,"protocol":hello.protocolVersion,"transport":"stdio"}
             if opt.operation=="tools":
-                answer.update(ok=all(t in methods for t in [*METHODS.values(),"studio_edit_source"]),count=len(methods),tools=methods)
+                required=[*METHODS.values(),"studio_edit_source","studio_environment","studio_create_board",
+                          "studio_bringup","studio_flash","studio_serial","studio_evidence"]
+                missing=[t for t in required if t not in methods]
+                answer.update(ok=not missing,count=len(methods),tools=methods,missing=missing)
                 return answer
             if opt.operation=="verify":
                 calls=["status","projects","build","test","led","results"]
@@ -87,7 +90,7 @@ async def request(opt):
 def main():
     parser=argparse.ArgumentParser(allow_abbrev=False,description="RT-Thread Studio local MCP client")
     parser.add_argument("operation",choices=["tools",*METHODS.keys(),"verify"])
-    parser.add_argument("--project",default="RTT_QueueDemo")
+    parser.add_argument("--project",help="Required for every project operation")
     parser.add_argument("--configuration",default="Debug")
     parser.add_argument("--desktop",action="store_true",help="Import to the desktop workspace before first launch")
     parser.add_argument("--rebuild",action="store_true",help="Clean build RTT_QueueDemo before tests")
@@ -95,7 +98,7 @@ def main():
     parser.add_argument("--path")
     parser.add_argument("--start",type=int,default=1)
     parser.add_argument("--lines",type=int,default=120)
-    parser.add_argument("--action",choices=["open","status","on","off","auto","close"],default="status")
+    parser.add_argument("--action",choices=["open","status","on","off","auto","capture","close"],default="status")
     parser.add_argument("--query",default="")
     parser.add_argument("--limit",type=int)
     parser.add_argument("--name")
@@ -119,6 +122,9 @@ def main():
     parser.add_argument("--interval-ms",type=int,default=60)
     args=parser.parse_args()
     op=args.operation
+    if op not in ("tools","status","projects","sdk","create","open") and not args.project:
+        parser.error("Use --project NAME. No example is chosen implicitly.")
+    if op=="open" and args.project is None:args.project=""
     if op=="addr" and not args.address:parser.error("Pass --address 0x... (repeatable)")
     if op in ("read","restore","history") and not args.path: parser.error("A relative --path is required")
     if op in ("packages","help","find") and not args.query: parser.error("Use --query")

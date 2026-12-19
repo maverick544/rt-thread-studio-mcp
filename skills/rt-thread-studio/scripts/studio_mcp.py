@@ -118,10 +118,20 @@ def arguments(opt):
 
 
 def fits(v, rule):
-    """Validate the primitive/array/nullable types used in these tool schemas."""
+    """Validate the primitive, object, array and nullable types used in these tool schemas."""
     if "anyOf" in rule:
         return any(fits(v, item) for item in rule["anyOf"])
     kind = rule.get("type")
+    if kind == "object":
+        if not isinstance(v, dict) or not set(rule.get("required", ())) <= v.keys():
+            return False
+        fields = rule.get("properties", {})
+        extra = rule.get("additionalProperties", True)
+        for key, value in v.items():
+            child = fields.get(key, extra)
+            if child is False or (isinstance(child, dict) and child and not fits(value, child)):
+                return False
+        return True
     if kind == "array":
         return isinstance(v, list) and all(fits(x, rule["items"]) for x in v)
     return type(v) is {"integer": int, "boolean": bool, "string": str, "null": type(None)}.get(kind)
@@ -136,7 +146,8 @@ def validate(schema, args):
     if missing:
         raise InputError("Missing field(s): " + ", ".join(sorted(missing)))
     name = args.get("project")
-    if "project" in fields and (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", name)):
+    plain_open = schema.get("title") == "studio_openArguments" and name == ""
+    if "project" in fields and not plain_open and (not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,95}", name)):
         raise InputError("Specify an explicit project name with --project or JSON.")
     for key, val in args.items():
         rule = fields[key]
@@ -181,7 +192,7 @@ class Connection:
 
     def run(self, opt, args):
         hello = self.rpc("initialize", {"protocolVersion": VERSION, "capabilities": {},
-                         "clientInfo": {"name": "rt-thread-studio-skill", "version": "1.1.0"}})
+                         "clientInfo": {"name": "rt-thread-studio-skill", "version": "2.0.0"}})
         if hello["serverInfo"]["name"] != "rt-thread-studio":
             raise RuntimeError("Unexpected MCP server. Check --home.")
         self.send({"method": "notifications/initialized"})

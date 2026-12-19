@@ -62,4 +62,5 @@ python -I -B .\scripts\verify_trace.py @evidence --pattern 600,200,200,200,600,1
 
 - `studio_panel(project=P,action="status")` 先检查面板归属。如果没有面板并要求启动，使用 `studio_panel(project=P,action="open")`。要跨会话保留，按 [工程操作](workflows.md) 使用已安装的 `studio.cmd`。不要把启动时一次结果当成持续运行证明，隔几秒从新连接查询状态并核对 `running`、`latest_image`、`stale_sample`、`tick` 和固件摘要。
 - 自带的 `show_scope.py` 需要 Tk。先 `python -I -B .\scripts\show_scope.py @evidence --check-only`，然后以持久桌面进程执行同一命令并去掉 `--check-only`。Windows 可以使用带 Tk 的 `pythonw.exe`。避免关闭启动宿主时一并杀掉窗口。波形支持鼠标和左右方向键。若无 Tk，打开报告返回的已核验 HTML，也能逐点读数。
-- 面板用 FinSH 控制当前的 QEMU 实例。波形窗口显示早先同一份固件的独立采样，切换手动状态不会改写这张图。用户需要实时观测新行为时应说明这个限制。面板的低频状态文件不足以验证 250 ms 的短脉冲。
+- 用户要看当前面板内的操作时，在同一会话中调用 `studio_panel(project=P,action="capture")`。核对 `session_id`、`elf_sha256`、最近样本和命令应答，打开返回的 `html`。这是最近最多 240 点的有限记录，关闭面板后只保留已导出的文件。未执行过命令时不推断命令响应。记录中的主机发送时刻和固件 tick 是两套时间基准。
+- `studio_trace` 与 `show_scope.py` 展示独立采样，切换当前面板不会改写旧波形。不要把面板的 JSON 或 CSV 当作 `verify_trace.py` 的输入。

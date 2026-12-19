@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="325" viewBox="0 0 1000 325" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">两种连接，各管一件事</title><desc id="desc">下载走 ST-LINK 与 SWD。串口收发走串口适配器。具体开发板可能将多个功能合在同一连接器中。</desc>
+<rect x="1" y="1" width="998" height="323" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">两种连接，各管一件事</text>
+<text x="971" y="47" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">示意图不代替原理图</text>
+<rect x="26" y="79" width="235" height="169" rx="9" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<rect x="102" y="111" width="83" height="53" rx="5" fill="#FFFFFF" stroke="#1E5083" stroke-width="3"/>
+<path d="M143 165v13 M121 179h45 M116 151l14 -12 13 6 25 -19" fill="none" stroke="#1E5083" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="144" y="222" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle">Windows 主机</text>
+<rect x="737" y="79" width="236" height="169" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<rect x="828" y="116" width="54" height="54" rx="6" fill="#FFFFFF" stroke="#006E63" stroke-width="3"/>
+<rect x="841" y="129" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#006E63" stroke-width="2.5"/>
+<path d="M839 115v-8 M839 171v8 M827 127h-8 M883 127h8" fill="none" stroke="#006E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M855 115v-8 M855 171v8 M827 143h-8 M883 143h8" fill="none" stroke="#006E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M871 115v-8 M871 171v8 M827 159h-8 M883 159h8" fill="none" stroke="#006E63" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="848" cy="136" r="2.5" fill="#006E63"/>
+<text x="855" y="222" font-size="23" font-weight="700" fill="#006E63" text-anchor="middle">目标开发板</text>
+<path d="M261 121H337  M661 121H737" fill="none" stroke="#1E5083" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="275" cy="121" r="5" fill="#1E5083"/>
+<circle cx="718" cy="121" r="5" fill="#1E5083"/>
+<rect x="337" y="84" width="324" height="74" rx="9" fill="#F2F6FA" stroke="none" stroke-width="1.5"/>
+<text x="499" y="114" font-size="22" font-weight="700" fill="#1E5083" text-anchor="middle">ST-LINK 探针</text>
+<text x="499" y="142" font-size="20" font-weight="500" fill="#405B70" text-anchor="middle">SWD 下载与校验</text>
+<path d="M261 207H337  M661 207H737" fill="none" stroke="#006E63" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="275" cy="207" r="5" fill="#006E63"/>
+<circle cx="718" cy="207" r="5" fill="#006E63"/>
+<rect x="337" y="170" width="324" height="74" rx="9" fill="#F2F6FA" stroke="none" stroke-width="1.5"/>
+<text x="499" y="200" font-size="22" font-weight="700" fill="#006E63" text-anchor="middle">串口适配器</text>
+<text x="499" y="228" font-size="20" font-weight="500" fill="#405B70" text-anchor="middle">UART 运行日志</text>
+<text x="500" y="294" font-size="21" font-weight="500" fill="#405B70" text-anchor="middle">连接器可能集成在同一块板上。探针序列号与 COM 端口号仍需分别核对。</text>
+</svg>

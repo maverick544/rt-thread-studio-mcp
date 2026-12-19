@@ -27,7 +27,9 @@ def package():
     index = read(SOURCE / MANIFEST)
     entries = metadata(index, {})
     required = {"install.cmd", "installer/install.py", "installer/tested.lock", "installer/yaml.lock",
-                "MCP/server.py", "MCP/configure.py", f"skills/{SKILL}/SKILL.md",
+                "MCP/server.py", "MCP/configure.py", "MCP/studio_installation.py", "MCP/sdk-catalog.json",
+                "MCP/studio_environment.py", "MCP/studio_board.py", "MCP/studio_evidence.py",
+                "docs/guide.zh-CN.html", "docs/guide.zh-CN.pdf", f"skills/{SKILL}/SKILL.md",
                 f"skills/{SKILL}/scripts/studio_mcp.py", "examples/morse-beacon/demo.py"}
     ensure(required.issubset(entries), "安装清单缺少必需文件，请完整解压 GitHub ZIP。")
     files = {MANIFEST: index}
@@ -35,8 +37,8 @@ def package():
         rel = PurePosixPath(name)
         ensure(not rel.is_absolute() and str(rel) == name and ".." not in rel.parts and
                "\\" not in name and ":" not in name and name.startswith(
-                   ("installer/", "MCP/", "skills/", "examples/morse-beacon/", "docs/"))
-               or name in ("install.cmd", "LICENSE", "NOTICE", "requirements.txt"),
+                   ("installer/", "MCP/", "skills/", "examples/morse-beacon/", "examples/clients/", "docs/"))
+               or name in ("install.cmd", "LICENSE", "NOTICE", "requirements.txt", "tools/check_board_elf.py"),
                "安装清单含有不支持的路径。")
         data = read(SOURCE / name)
         ensure(data is not None, f"文件缺失，请先完整解压：{name}")
@@ -140,7 +142,9 @@ def provision(root, ide, emit, check):
     emit("正在通过 stdio 调用 studio_status 和 studio_projects…")
     probe = root / f"skills/{SKILL}/scripts/studio_mcp.py"
     raw = run([py, "-I", "-B", "-X", "utf8", probe, "--home", home, "--timeout", "90",
-               "discover", "studio_create_project", "studio_edit_source", "studio_verify"],
+               "discover", "studio_create_project", "studio_edit_source", "studio_verify",
+               "studio_environment", "studio_bringup", "studio_create_board", "studio_flash", "studio_serial",
+               "studio_evidence"],
               "MCP 启动与工具发现", 110, work=root)
     info = json.loads(raw)
     results = info.get("results", {})
@@ -148,11 +152,14 @@ def provision(root, ide, emit, check):
     projects = results.get("studio_projects", {})
     ensure(status and status.get("ok") and Path(status["studio"]) == ide,
            "Studio 或工具链自检失败。请核对正式安装的 Studio 2.3.1、注册信息和支持包。")
-    ensure(info.get("ok") and info.get("count", 0) >= 33 and not info.get("missing")
+    ensure(info.get("ok") and info.get("count", 0) >= 39 and not info.get("missing")
            and not info.get("errors") and Path(projects["projects_root"]) == root / "Projects",
            "工具清单或工程目录核验失败，尚未接入客户端。")
     demo = json.loads(run([py, "-I", "-B", "-X", "utf8", root / "examples/morse-beacon/demo.py",
                            "--min-cycles", "2"], "离线波形核对", 60, work=root))
     ensure(demo.get("ok"), "示例波形未通过校验。")
+    if status.get("missing_tools"):
+        emit("基础 Studio 已就绪。缺少的工具可用 studio_environment 按目标配置。")
     return {"tools": info["count"], "studio": status["studio_version"],
+            "ready": status.get("ready", {}), "missing_tools": status.get("missing_tools", []),
             "projects": str(root / "Projects"), "template_files": config["template_files"]}

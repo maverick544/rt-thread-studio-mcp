@@ -28,7 +28,7 @@ def create_project(name,apply=False):
         register=core.HERE/"state"/"sim-projects"/(name+".json")
         old=core.HERE/"state"/(name+"-Debug.json")
         # Do not inherit an unrelated project's workspace settings, results or revisions.
-        collisions=(dest, register, old, core.HERE/"state"/"source-history"/name,
+        collisions=(dest, register, old, core.HERE/"state"/"board-projects"/(name+".json"), core.HERE/"state"/"source-history"/name,
                     core.LOGS/"projects"/name,core.LOGS/("build-"+name+"-Debug.log"),
                     *(ws/".metadata/.plugins/org.eclipse.core.resources/.projects"/name
                       for ws in (core.HEADLESS,core.DESKTOP)))
@@ -49,6 +49,10 @@ def create_project(name,apply=False):
                 raw=raw.replace(b"@STUDIO_PROJECT_DIR@",dest.as_posix().encode("utf-8"))
                 raw=raw.replace(core.DEMO.encode("ascii"),name.encode("ascii")) if rel!=".settings/projcfg.ini" else raw.replace(
                     b"project_name=RTT_QueueDemo",b"project_name="+name.encode("ascii"))
+            if rel==".settings/org.eclipse.cdt.core.prefs":
+                # Keep the template immutable and bind generated PATH values to this installation.
+                local_ide=core.IDE.as_posix().replace(":",r"\:").encode("utf-8")
+                raw=raw.replace(rb"D\:/RT-ThreadStudio/IDE",local_ide)
             content[rel]=raw
         if not (b"<name>"+name.encode()+b"</name>") in content[".project"]: raise RuntimeError("Invalid template identity")
         launcher=str(core.HERE/"studio.cmd").replace("'", "''")
@@ -72,7 +76,8 @@ def create_project(name,apply=False):
                 raise RuntimeError("Project copy incomplete")
             # The destination cannot be overwritten by rename on Windows.
             if os.path.lexists(dest): raise FileExistsError("Project appeared while preparing files.")
-            staged.rename(dest)
+            core.publish_directory(staged,dest,verify=lambda: all((staged/n).read_bytes()==v for n,v in content.items())
+                                   and {p.relative_to(staged).as_posix() for p in staged.rglob("*") if p.is_file()}==set(content))
             try:
                 parsed=core.project_info(name)
                 if not parsed["rtt_nature"] or "Debug" not in parsed["configurations"]:

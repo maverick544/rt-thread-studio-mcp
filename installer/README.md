@@ -26,7 +26,7 @@ $clients = 'codex,claude,cursor,copilot,vscode,deepseek,portable'
 .\install.cmd @isolated --undo
 ```
 
-安装和检查均应返回 `ok=true`。在全空的测试目录下，全部勾选时首次写入 55 个客户端与导出文件，两种 VS Code 入口共享 8 个 Skill 文件。重复运行的 `changed` 应为 0。撤销后原有配置应逐字节恢复。模拟目录没有登录态，不能用这个结果代替真实客户端对话测试。
+安装和检查均应返回 `ok=true`。在全空的测试目录下，全部勾选时首次写入 61 个客户端与导出文件，两种 VS Code 入口共享 9 个 Skill 文件。重复运行的 `changed` 应为 0。撤销后原有配置应逐字节恢复。模拟目录没有登录态，不能用这个结果代替真实客户端对话测试。
 
 ## 更新发布包
 

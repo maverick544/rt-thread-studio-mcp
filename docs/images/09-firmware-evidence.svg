@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="342" viewBox="0 0 1000 342" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">一份固件，三种证据</title><desc id="desc">源码和设置只能说明选用了什么。相同构建的链接映射和符号说明编入了什么。QEMU 和实板运行需要分别标明来源。</desc>
+<rect x="1" y="1" width="998" height="340" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">一份固件，三种证据</text>
+<text x="971" y="47" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">建议保留原始记录</text>
+<rect x="26" y="80" width="281" height="172" rx="9" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="166" y="115" font-size="24" font-weight="700" fill="#1E5083" text-anchor="middle">工程设置</text>
+<text x="166" y="149" font-size="20" font-weight="500" fill="#1E5083" text-anchor="middle">使用了什么</text>
+<text x="166" y="193" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">内核来源与配置</text>
+<text x="166" y="227" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">芯片和板型</text>
+<rect x="359" y="80" width="281" height="172" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="499" y="115" font-size="24" font-weight="700" fill="#006E63" text-anchor="middle">构建产物</text>
+<text x="499" y="149" font-size="20" font-weight="500" fill="#006E63" text-anchor="middle">编入了什么</text>
+<text x="499" y="193" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">ELF 摘要和链接映射</text>
+<text x="499" y="227" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">设备注册与内存用量</text>
+<rect x="692" y="80" width="281" height="172" rx="9" fill="#FFF3DA" stroke="none" stroke-width="1.5"/>
+<text x="832" y="115" font-size="24" font-weight="700" fill="#8C4900" text-anchor="middle">运行记录</text>
+<text x="832" y="149" font-size="20" font-weight="500" fill="#8C4900" text-anchor="middle">实际跑了什么</text>
+<text x="832" y="193" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">QEMU 采样或实板日志</text>
+<text x="832" y="227" font-size="21" font-weight="500" fill="#112D46" text-anchor="middle">区分来源与时间</text>
+<path d="M315 166H349 m-8 -6 l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M648 166H682 m-8 -6 l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="500" y="309" font-size="21" font-weight="500" fill="#405B70" text-anchor="middle">串口能收到字符只代表有数据。对应哪份固件，还要结合板上标识和写入记录确认。</text>
+</svg>

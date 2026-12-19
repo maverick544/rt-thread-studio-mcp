@@ -4,6 +4,7 @@
 *.png binary
 # These original bytes are checked by the generator and offline verifier.
 MCP/templates/** -text
+MCP/board_templates/** -text
 examples/morse-beacon/led_pf9.c -text
 examples/morse-beacon/scope.csv -text
 LICENSE -text

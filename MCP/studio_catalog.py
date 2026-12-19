@@ -100,7 +100,7 @@ def _ports():
 def _machines(terms, limit):
     """Read the ARM machine list, not the broader SDK compatibility declarations."""
     try:
-        exe = core.tool_paths()["qemu"]
+        exe = core.tool_paths(("qemu",))["qemu"]
         trusted = _path(REPOSITORY, "Debugger_Support_Packages")
         if not exe.is_relative_to(trusted) or exe.name.lower() != "qemu-system-arm.exe":
             raise ValueError("Unexpected emulator location")

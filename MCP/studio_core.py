@@ -11,7 +11,7 @@ import re
 import struct
 import subprocess as sp
 import time
-from studio_installation import registered_studios
+from studio_installation import registered_studios, studio_components
 import threading
 import xml.etree.ElementTree as ET
 
@@ -47,6 +47,25 @@ def under(path: Path, base: Path) -> Path:
     if not target.is_relative_to(base.resolve()):
         raise ValueError("Path escapes the Studio project area")
     return target
+
+def publish_directory(staged: Path, dest: Path, *, verify=None):
+    """Rename a complete local directory. A concurrent creator always wins on Windows."""
+    delays=(0.05,0.1,0.2,0.4,0.8,1.2,None)
+    for step,delay in enumerate(delays):
+        if os.path.lexists(dest):raise FileExistsError("Destination is occupied: "+str(dest))
+        if not staged.is_dir() or staged.is_symlink() or staged.is_junction():
+            raise ValueError("Expected an ordinary staged directory.")
+        if dest.parent.is_symlink() or dest.parent.is_junction() or dest.parent.resolve()!=dest.parent:
+            raise ValueError("Unexpected destination directory.")
+        if step and verify is not None and not verify():
+            raise ValueError("Staged files changed before publishing. Stopping.")
+        try:
+            staged.rename(dest)
+            return
+        except PermissionError as exc:
+            if delay is None or getattr(exc,"winerror",None) not in (5,32,33):raise
+            time.sleep(delay)
+
 
 def file_sha256(p: Path) -> str:
     with p.open("rb") as f:
@@ -104,21 +123,33 @@ def workspace_busy(ws: Path) -> bool:
 def registered_version():
     return registered_studios().get(IDE)
 
-def tool_paths():
+def tool_paths(required=("gcc","make","qemu")):
+    """Resolve only local Studio tools. Missing SDKs may be provisioned via studio_environment."""
     spec = json.loads((HERE/"tools.json").read_text(encoding="utf-8-sig"))
     out = {}
     for key, expected in (("gcc","arm-none-eabi-gcc.exe"),("make","make.exe"),("qemu","qemu-system-arm.exe")):
         relative = Path(spec[key]).relative_to("IDE")
-        path = under((IDE / relative).resolve(strict=True), IDE)
+        path = under(IDE / relative, IDE)
+        if path!=IDE/relative or (path.exists() and not path.is_file()):
+            raise ValueError("Unexpected tool path for "+key)
+        if key in required and not path.is_file():
+            raise ValueError("Missing "+key+". Preview studio_environment for this target before continuing.")
         if path.name.lower()!=expected: raise ValueError("Unexpected tool path for "+key)
         out[key] = path
     return out
 
 def process_environment():
-    tools=tool_paths()
+    tools=tool_paths(('make','gcc'))
     env=os.environ.copy()
     prefs=[tools["gcc"].parent, tools["make"].parent, IDE/"jre"/"bin"]
     env["PATH"]=os.pathsep.join([*(str(p) for p in prefs),env.get("PATH","")])
+    # GCC 5.4 expands its relative include chain before normalizing '..'. On a
+    # long IDE path this can exceed MAX_PATH even for an existing newlib header.
+    newlib=tools["gcc"].parent.parent/"arm-none-eabi/include"
+    if len(str(newlib))>158 and newlib.is_dir():
+        for name in ("C_INCLUDE_PATH","CPLUS_INCLUDE_PATH"):
+            original=env.get(name)
+            env[name]=os.pathsep.join(filter(None,(str(newlib),original)))
     env["JAVA_HOME"]=str(IDE/"jre")
     return env
 
@@ -190,16 +221,42 @@ def list_projects():
             except (ValueError,OSError,ET.ParseError) as exc: entries.append({"name":p.name,"error":str(exc)})
     return {"projects_root":str(PROJECTS), "projects":entries}
 
+def _tool_version(tool):
+    item={"path":str(tool),"version":None,"code":None,"installed":tool.is_file()}
+    if item["installed"]:
+        try:
+            r=sp.run([tool,"--version"],cwd=tool.parent,stdin=sp.DEVNULL,capture_output=True,
+                     timeout=15,creationflags=NO_WINDOW)
+            lines=decode(r.stdout or r.stderr).strip().splitlines()
+            item.update(version=(lines[0][:220] if lines else None),code=r.returncode)
+        except (OSError,sp.SubprocessError):
+            item["error"]="Tool could not return its version."
+    return item
+
+
+def build_versions():
+    """Keep version numbers, never arbitrary tool output or local paths, in shareable reports."""
+    def numeric(text):
+        match=re.search(r"(?<![\d.])[0-9]+(?:\.[0-9]+){1,3}(?![\d.])",text or "")
+        return match[0] if match else None
+    versions={"studio":numeric(registered_version())}
+    paths=tool_paths(("gcc","make"))
+    for key in ("gcc","make"):
+        row=_tool_version(paths[key])
+        versions[key]=numeric(row["version"]) if row["code"]==0 else None
+    return versions
+
+
 def status():
     version=registered_version()
-    tools=tool_paths()
-    versions={}
-    for key,tool in tools.items():
-        r=sp.run([tool,"--version"],capture_output=True,timeout=15,creationflags=NO_WINDOW)
-        versions[key]={"path":str(tool),"version":decode(r.stdout or r.stderr).strip().splitlines()[0],"code":r.returncode}
-    files={"GUI":(IDE/"studio.exe").is_file(),"CLI":LAUNCHER.is_file(),"JRE":(IDE/"jre/bin/java.exe").is_file(),
-           "CDT":bool(list((IDE/"plugins").glob("org.eclipse.cdt.managedbuilder.core_*")))}
-    return {"installer_workspace_active":workspace_busy(IDE/"workspace"),"ok":all(files.values()) and bool(version) and all(v["code"]==0 for v in versions.values()),
+    tools=tool_paths(())
+    versions={key:_tool_version(tool) for key,tool in tools.items()}
+    files=studio_components(IDE)
+    base=all(files.values()) and bool(version) and versions["make"]["code"]==0
+    compiler=bool(base and versions["gcc"]["code"]==0)
+    return {"installer_workspace_active":workspace_busy(IDE/"workspace"),"ok":base,
+            "ready":{"studio":base,"arm_build":compiler,"qemu":compiler and versions["qemu"]["code"]==0},
+            "missing_tools":[key for key,row in versions.items() if row["code"]!=0],
             "studio_version":version,"studio":str(IDE),"components":files,"tools":versions,
             "workspace":str(DESKTOP),"workspace_active":workspace_busy(DESKTOP),"build_workspace":str(HEADLESS),
             "build_workspace_active":workspace_busy(HEADLESS)}
@@ -340,7 +397,7 @@ def build_inputs(base, configurations=("Debug","Release"), files_by_path=None):
     """Fingerprint local source and build settings. Generated output and VCS metadata are excluded."""
     extensions={".c",".h",".hpp",".cc",".cpp",".s",".lds",".ld",".sct",".inc",".hxx",".cxx",".ldscript",".def",".a",".lib",".asm",".inl",".mk",".ioc",".ini"}
     names={".project",".cproject",".config","makefile","makefile.targets","sconstruct","sconscript",
-           "kconfig","rtconfig.py","org.eclipse.cdt.core.prefs","cmakelists.txt"}
+           "kconfig","rtconfig.py","org.eclipse.cdt.core.prefs","cmakelists.txt","profile.json"}
     ignore={n.casefold() for n in configurations}|{".git",".svn",".metadata","__pycache__",".cache","build"}
     digest=hashlib.sha256()
     count=0
@@ -390,6 +447,11 @@ def _regenerated_target(before,after):
             {before.get("makefile.targets"),after.get("makefile.targets")}==expected and
             all(after[n]==before[n] for n in before if n!="makefile.targets"))
 
+def toolchain_snapshot():
+    paths=tool_paths(("gcc","make"))
+    return {k:file_sha256(paths[k]) for k in ("gcc","make")}
+
+
 def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expected=None):
     with exclusive():
         info,base,out,key,record=build_context(project,configuration)
@@ -399,8 +461,23 @@ def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expect
         if old.get("project",project)!=project or old.get("configuration",configuration)!=configuration:
             raise ValueError("Ambiguous project/configuration pair in build metadata")
         sim=is_sim_project(project) and configuration=="Debug"
-        if rebuild and not sim:
-            raise ValueError("Clean build is supported on the dedicated Debug simulation template and its copies.")
+        hardware=False
+        if not sim and configuration=="Debug" and (HERE/"state/board-projects"/(project+".json")).is_file():
+            import studio_board
+            try:
+                hardware=bool(studio_board.identify(project)["hardware_only"])
+            except (OSError,ValueError):
+                if rebuild:raise
+        if rebuild and not (sim or hardware):
+            raise ValueError("Clean build requires a registered Debug project with an intact board profile.")
+        tools_before=toolchain_snapshot()
+        versions=build_versions()
+        if old.get("toolchain_sha256") and old["toolchain_sha256"]!=tools_before:
+            if not (sim or hardware):
+                if out.exists() and any(out.iterdir()):
+                    raise ValueError("Compiler changed. Clean this trusted project in Studio, then retry.")
+            else:
+                rebuild=True
         starting={}
         start_hash=build_inputs(base,info["configurations"],starting)
         if _expected is not None and start_hash!=_expected:
@@ -430,6 +507,7 @@ def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expect
                 artifacts.append(artifact)
             reason=[]
             if result["exit_code"]!=0: reason.append("Studio exited with an error.")
+            if tools_before!=toolchain_snapshot():reason.append("Compiler or Make changed during this build.")
             if not info["headless_imported"]: reason.append("Project import failed.")
             if start_hash!=inputs:
                 changes=sorted(n for n in set(starting)|set(finished) if starting.get(n)!=finished.get(n))
@@ -448,7 +526,7 @@ def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expect
                 reason.append("The simulation requires rtthread.elf.")
             if any(not (a["newly_written"] or (not rebuild and a["matches_previous_build"])) for a in artifacts):
                 reason.append("Existing ELF cannot be attributed to this source. Rebuild the project.")
-            if (sim and _retry and start_hash!=inputs and _regenerated_target(starting,finished)
+            if ((sim or hardware) and _retry and start_hash!=inputs and _regenerated_target(starting,finished)
                 and not any(not message.startswith(("Files changed during the build:", "Existing ELF cannot")) for message in reason)):
                 # Discard the transitional image. A full second pass must succeed without any drift.
                 first={"reason":"Studio regenerated makefile.targets","first_seconds":result["seconds"],
@@ -462,8 +540,10 @@ def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expect
             if ok:
                 unchanged=(not any(a["newly_written"] for a in artifacts) and old.get("input_hash")==inputs)
                 stamp=old["timestamp"] if unchanged else time.strftime("%Y-%m-%d %H:%M:%S")
+                counts={k:(report.get("summary") or {}).get(k) for k in ("errors","warnings")}
                 meta={"project":project,"configuration":configuration,"status":"succeeded","timestamp":stamp,
-                      "schema":2,"input_hash":inputs,"elf_hashes":{Path(a["path"]).name:a["sha256"] for a in artifacts},
+                      "build_summary":dict(counts,reused_elf=unchanged),"build_versions":versions,
+                      "schema":2,"input_hash":inputs,"toolchain_sha256":tools_before,"elf_hashes":{Path(a["path"]).name:a["sha256"] for a in artifacts},
                       "map_hashes":{p.name:file_sha256(under(p,out)) for p in out.glob("*.map") if p.is_file() and not p.is_symlink()},
                       "build_log_sha256":file_sha256(Path(result["log"]))}
                 atomic_data(record,meta)
@@ -485,6 +565,8 @@ def checked_build(project=DEMO,configuration="Debug"):
         raise ValueError("Metadata does not belong to this build.")
     if meta.get("status","succeeded")!="succeeded":
         raise ValueError("Latest build did not succeed. Run studio_diagnostics and then rebuild.")
+    if meta.get("toolchain_sha256") and meta["toolchain_sha256"]!=toolchain_snapshot():
+        raise ValueError("Compiler or Make changed since the last successful build.")
     hashes=meta.get("elf_hashes",{})
     if len(hashes)!=1: raise ValueError("Expected exactly one checked ARM ELF.")
     name,sha=next(iter(hashes.items()))

@@ -1,12 +1,13 @@
 # Studio MCP 操作与判据
 
-下文用 `P` 表示本次目标工程的确切名称，`F` 表示工程相对路径。调用示意采用具名参数，实际通过 MCP 传 JSON 对象。布尔值用 `true`、`false`。凡支持 `project` 的工具都传 `project=P`，省略时多项操作会落到 `RTT_QueueDemo`。先查当前服务的工具定义，按需要阅读以下小节。
+下文用 `P` 表示本次目标工程的确切名称，`F` 表示工程相对路径。调用示意采用具名参数，实际通过 MCP 传 JSON 对象。布尔值用 `true`、`false`。凡支持 `project` 的工具都传 `project=P`。新版缺少工程名时会拒绝操作，旧版可能落到演示工程。先查当前服务的工具定义，按需要阅读以下小节。
 
 ## 选择工程
 
 - **已有工程**。在 `studio_projects()` 的 `projects[]` 中核对 `name`、`path`、`configurations` 和 `workspace_binding`。同名路径不符时先解决冲突。普通可信 Eclipse 工程可用 `studio_build(project=P, configuration="Debug", rebuild=false)` 后台导入并构建，配置名按工程实际值替换。编译会执行工程构建指令。
 - **新仿真工程**。调用 `studio_create_project(name=P, apply=false)` 核对 `path` 和 `simulation_only`。用户已要求创建且名称可用时，以同名传 `apply=true`，检查 `applied`。名称须以字母开头，共 2 至 40 个英文字母、数字、下划线或连字符。失败后先查是否已创建，不要覆盖同名项目。
 - **桌面显示**。后台导入与桌面导入分开。需要显示工程且 `desktop_imported=false` 时，在桌面工作区锁释放后调用 `studio_import(project=P, desktop=true)`，再 `studio_open(project=P)`。避免中断已有编辑。若 `active_project_verified=false`，只确认工作区已打开。桌面和后台共享源码与 Debug 产物，避免同时编译。
+- **新实板工程**　见[芯片与实板流程](hardware.md)。`studio_create_board` 负责生成独立工程，`studio_bringup` 可一并配环境、编译和复核。已登记且关键配置一致的实板 Debug 工程可用 `studio_build(rebuild=true)`，不得交给教学仿真入口。
 - **实板与外部工程**。先用 `studio_inspect_project` 核对 `rtthread.source_version`、`rtthread.edition`、`warnings`，用 `studio_sdk(query="F407")` 区分本机芯片包和虚拟机型。`studio_mdk_check` 只读预检 Keil 工程。`standard_candidate` 仅提供静态线索。实际烧录需另核板型、BSP、时钟、接线及授权。下文的 QEMU 验收仅适用于已适配的 F407 教学工程及登记副本。
 
 ## 编辑与恢复

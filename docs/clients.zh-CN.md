@@ -4,10 +4,12 @@ Windows 用户可按[一键安装说明](install.zh-CN.md)勾选自己的客户�
 
 ## 哪些环节做过实测
 
+当前服务共 39 项。下表中注明 33 项的测试来自早期发行版，保留原验证条件。升级后先重新打开客户端，核对工具清单中含 `studio_environment`、`studio_bringup` 和 `studio_evidence`。实板操作请另读[硬件流程](../skills/rt-thread-studio/references/hardware.md)。
+
 | 使用入口 | 实测范围 | 仍需在自己的环境确认 |
 | --- | --- | --- |
-| 独立智能体与[随附 Skill](../skills/rt-thread-studio/SKILL.md) | 从公开仓库克隆、按说明安装、创建 `AmberPair`、修改 C、构建、仿真和时序反例 | 客户端如何加载 Skill，能否启动本地进程 |
-| DeepSeek Harness 官方连接器 `0.3.0-rc.2` | 在独立进程加载官方原生工具注册组件，发现 33 个工具，经连接器创建 N 信标、编辑驱动、编译、运行 QEMU 和采样 | 未更改桌面配置、未调用云端模型。桌面会话中模型如何选工具尚未测试 |
+| 独立智能体与[随附 Skill](../skills/rt-thread-studio/SKILL.md) | 按说明创建 `AmberPair`、修改 C、构建、仿真和时序反例。另一位智能体依据新版 Skill 处理 F103C8 引脚冲突并编译、导出和复读证据 | 客户端如何加载 Skill，能否启动本地进程 |
+| DeepSeek Harness 官方连接器 `0.3.0-rc.2` | 独立进程识别 39 个工具。预览 F103C8 环境、新建实板工程、编译、重新连接并复读证据。另建 N 信标、编辑驱动、运行 QEMU 和采样 | 未更改桌面配置、未调用云端模型。桌面会话中模型如何选工具尚未测试 |
 | JavaScript MCP SDK `1.32.3` | 工程列表、源码分页、错误恢复、读取当前验收记录 | 示例只读，不触发构建 |
 | OpenAI Agents SDK `0.28.0` 与 Python MCP 客户端 `2.4.0` | `MCPServerStdio` 列出 33 个工具，读取工程、分页和 29 项结果 | 本地客户端测试，未运行模型回合 |
 | Codex | 用户级 Skill 和 MCP 在新会话可识别，能读取源码和验收记录 | 换机后要重新配置实际路径 |
@@ -16,7 +18,7 @@ Windows 用户可按[一键安装说明](install.zh-CN.md)勾选自己的客户�
 | Cursor | 在临时用户目录检查 JSONC 合并、Skill 路径、重复安装和撤销 | 未在桌面窗口运行模型 |
 | VS Code `1.149.0` | 隔离的用户数据目录接受服务定义，核对了可执行文件路径和参数 | 未在 Copilot 对话中运行工具 |
 
-下面用到的 `RTT_Beacon` 是[手册第 3 节](guide.zh-CN.md)创建的示例。如果尚未创建它，可以直接使用第 2 节的 `--create` 路线建立不同的 N 信标。
+下面用到的 `RTT_Beacon` 是[手册第 12 节](guide.zh-CN.md)创建的示例。如果尚未创建它，可以直接使用第 2 节的 `--create` 路线建立不同的 N 信标。
 
 ## 1. 把服务定义交给客户端
 
@@ -53,6 +55,26 @@ npm ci --prefix .\examples\clients --ignore-scripts --no-audit --no-fund
 if ($LASTEXITCODE -ne 0) { throw 'Check npm installation and dependency access' }
 $ds = '.\examples\clients\deepseek.mjs'
 ```
+
+若从 GitHub ZIP 解压目录运行上述命令，而服务由安装器放在其他地方，请将 `$homeMcp` 改为该服务中的 `MCP` 绝对路径，确认其中有 `.venv\Scripts\python.exe`。也可直接在已安装的服务目录中运行，示例在 `examples\clients`。请在运行 `npm ci` 前确认当前目录。
+
+### 试一次实板工程编译
+
+此示例使用 `STM32F103C8T6`、`custom-f103c8`、内部时钟 64 MHz、RAM 日志，关闭可选外部引脚。先检查 `ready`、`missing`、`blocked` 和 `warnings`。它要求本地已有匹配的 GCC，不会下载安装包、接触实板或修改桌面客户端。换用未占用的工程名。
+
+```powershell
+node $ds $homeMcp --board DSH_BoardC8
+```
+
+确认计划，且 `ready=true` 后再执行。提交命令会在同一连接重新预览，使用本次顶层摘要创建新工程并编译。最后一条命令开新连接，只复读当前项目的构建依据。两次 `elf_sha256` 应一致，`files=47`，`build.errors=0`，`physical_run_verified=false`。如需确认引脚、串口、下载能力，转到[图文手册](guide.zh-CN.md)的硬件章节。
+
+```powershell
+node $ds $homeMcp --board DSH_BoardC8 --apply
+if ($LASTEXITCODE -ne 0) { throw 'Inspect the project before retrying' }
+node $ds $homeMcp --evidence DSH_BoardC8
+```
+
+### 再试一次仿真与波形
 
 **只读检查**适合已经通过验收的仿真工程。命令会分批读取 PF9 源码，并要求当前 ELF 的队列和 LED 记录有效。输出含驱动和固件摘要。
 

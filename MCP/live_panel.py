@@ -6,20 +6,23 @@ import json, time, threading, queue, re, traceback, os
 import subprocess as sp
 import tkinter as tk
 import studio_core as core
+import gpio_sample
+from studio_panel_trace import Timeline, digest
 from virtual_board import Board, ODR, MODER, FAULT
 import panel_api as ipc
 
 from virtual_board import symbols
 
 def worker(key, project, inbox, output, done):
-    base={"session":key,"running":False,"pid":os.getpid(),"project":project}
+    base={"session":key,"session_id":key,"running":False,"pid":os.getpid(),"project":project}
     board=None
     try:
         elf,meta=core.checked_demo(project)
         tools=core.tool_paths()
         src=tools["gcc"]
         addresses=symbols(src.with_name("arm-none-eabi-nm.exe"),elf)
-        base.update(elf_sha256=meta["elf_hashes"]["rtthread.elf"],build_time=meta["timestamp"])
+        base.update(elf_sha256=meta["elf_hashes"]["rtthread.elf"],build_time=meta["timestamp"],
+                    input_sha256=meta["input_hash"])
         with core.prepared_image(elf,src.with_name("arm-none-eabi-objcopy.exe")) as (binary,ident):
             if ident["sha256"]!=base["elf_sha256"]: raise RuntimeError("Image changed while preparing the board")
             base["image_sha256"]=ident["raw_sha256"]
@@ -29,16 +32,20 @@ def worker(key, project, inbox, output, done):
                 raise RuntimeError("Unexpected firmware boot message")
         # QEMU has loaded the kernel. Release the temporary image before entering the UI loop.
         ack=None
+        timeline=Timeline()
         echo=board.command("status")
         stamp=time.strftime("%H:%M:%S")
         last_push=0
         while not done.is_set():
             request=ipc.load(ipc.REQUEST)
             action=None
+            event=None
+            origin="gui"
             if (request.get("session")==key and request.get("id")!=ack and
-                request.get("expires",0)>time.time() and request.get("action") in ("on","off","auto","close")):
+                request.get("expires",0)>time.time() and request.get("action") in ("on","off","auto","capture","close")):
                 action=request["action"]
                 ack=request["id"]
+                origin="mcp"
             else:
                 try: action=inbox.get_nowait()
                 except queue.Empty: pass
@@ -46,10 +53,12 @@ def worker(key, project, inbox, output, done):
                 done.set()
                 break
             if action in ("on","off","auto"):
-                output.put({"sending":action})
+                if output.qsize()<8: output.put({"sending":action})
+                event=timeline.issue(action,origin)
                 echo=board.command(action)
+                timeline.reply(event,echo)
                 stamp=time.strftime("%H:%M:%S")
-            values=board.read_words([ODR,MODER,*addresses.values()])
+            values,_=gpio_sample.read_stable(board.read_word_values,addresses,ODR,MODER)
             if FAULT.search(board.data): raise RuntimeError("Fault reported by simulated firmware")
             regs={name:values[addr] for name,addr in addresses.items()}
             pin=(values[ODR]>>9)&1
@@ -60,11 +69,16 @@ def worker(key, project, inbox, output, done):
                      GPIOF_MODER=f"0x{values[MODER]:08x}",led="OFF" if pin else "ON",
                      odr=pin, mode=mode, auto=regs["automatic"], flips=regs["transitions"],
                      sent=regs["sent"], received=regs["received"], gaps=regs["gaps"], errors=regs["failures"])
+            timeline.append(row,event)
+            if action=="capture":
+                packet=timeline.packet(row)
+                ipc.publish(ipc.CAPTURE,packet)
+                base["capture_sha256"]=row["capture_sha256"]=digest(packet)
             if output.qsize()<8: output.put(row)
             if action or time.monotonic()-last_push>.45:
                 ipc.publish(ipc.STATUS,row)
                 last_push=time.monotonic()
-            done.wait(.145)
+            done.wait(.080)
     except Exception as error:
         traceback.print_exc()
         base["error"]=str(error)[:220]
@@ -199,7 +213,7 @@ class Panel:
             r=row["command"]
             c.itemconfig(self.clock,text=f"tick {row['tick']}")
             c.itemconfig(self.echo,text=f"{row['command_time']}   led {r['command']}   odr={r['odr']}  {r['led']}  auto={r['auto']}")
-            c.itemconfig(self.image,text="ELF  "+row["elf_sha256"][:12])
+            c.itemconfig(self.image,text="ELF "+row["elf_sha256"][:10]+"  /  ID "+row["session_id"][:8])
         if self.done.is_set() and not self.error:
             self.close()
         else:

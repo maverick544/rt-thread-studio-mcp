@@ -6,7 +6,7 @@
 
 ## 开始前
 
-- 使用 Windows x64。先在本机正式安装 RT-Thread Studio。实测 2.3.1，需 CDT、JRE、Make、ARM GCC 5.4.1 和 RealThread QEMU 4.2.0.4 等组件。位置见 [tools.json](../MCP/tools.json)。本项目不分发 IDE、编译器或 QEMU。
+- 使用 Windows x64。先在本机正式安装 RT-Thread Studio。实测 2.3.1，需 CDT、JRE 和内置 Make。所需 ARM GCC 5.4.1、RealThread QEMU 4.2.0.4 可以在接入后由 MCP 分别准备。位置见 [tools.json](../MCP/tools.json)。本项目不分发 IDE、编译器或 QEMU。
 - 首次运行需要访问 PyPI 和 Python 运行时下载源。安装器自行准备 uv 和 Python，无需预先安装 Git、Python、Node.js，也不需要提供模型密钥。
 - 选用能运行**本地 stdio 进程**的桌面或命令行客户端。纯网页聊天窗口和运行在另一台机器上的云端智能体无法直接访问本机服务。
 - 从可信来源取得完整仓库。先保存项目并退出要配置的客户端，避免两个程序同时改写配置。不需要为此关闭其他未选中的智能体。
@@ -18,7 +18,7 @@
 3. 核对 **Studio 目录**。可选包含 `studio.exe` 和 `eclipsec.exe` 的目录，或包含此 `IDE` 子目录的安装根目录。
 4. 核对 **服务目录**。使用本地、可写、独立的英文空目录，例如 `D:\RTThreadStudioMCP`。已安装过可选原服务目录。不要选 IDE、下载目录、现有工程目录、网盘或目录链接。
 5. 可点 **预览** 查看配置与 Skill 的实际位置。点 **安装** 后会核验文件、建立单独的 Python 环境、连接 MCP、检查 Studio 与工程目录，并复核示例波形。自检通过后才合并所选配置。安装阶段不会编译用户工程、启动 Studio 窗口或烧录设备。
-6. 看到发现 33 个工具后，点 **复制验证口令**，重启客户端并新开对话。收到本地服务信任提示时，核对它指向本次服务目录下的 Python 和 `MCP\server.py`。
+6. 看到发现 39 个工具后，点 **复制验证口令**，重启客户端并新开对话。收到本地服务信任提示时，核对它指向本次服务目录下的 Python 和 `MCP\server.py`。
 
 > 请用 rtthread_studio 检查环境并列出工程。只调用 studio_status 和 studio_projects，不创建工程，不启动 IDE。
 
@@ -71,7 +71,47 @@ $info | Select-Object ok,count,missing,errors
 $info.results.studio_projects
 ```
 
-预期 `ok` 为真、`count` 为 33、`missing` 和 `errors` 为空。`discover studio_verify` 只读取工具说明，不执行编译。此检查验证了 Skill 脚本与本地服务的连接，客户端是否自动加载 Skill 仍要在其技能列表和新会话中确认。
+预期 `ok` 为真、`count` 为 39、`missing` 和 `errors` 为空。`discover studio_verify` 只读取工具说明，不执行编译。此检查验证了 Skill 脚本与本地服务的连接，客户端是否自动加载 Skill 仍要在其技能列表和新会话中确认。
+
+## 按需准备芯片环境
+
+`install.cmd` 先安装服务与 Skill。第一次运行另查 `studio_status`。`ok=true` 表示基础 Studio 可用，`ready.arm_build` 反映 GCC 是否响应，`ready.qemu` 另查模拟器。只开发实板用不到 QEMU。支持包通过 [官方索引](https://github.com/RT-Thread-Studio/sdk-index)的固定版本准备，仓库仅附[清单](../MCP/sdk-catalog.json)。使用前核对相应厂商条款。
+
+在智能体新对话中可直接使用以下口令。
+
+> 我的芯片是 STM32F407ZGT6，开发板为 STM32F407-ATK-EXPLORER。先用 studio_environment 给我安装预览，注明需下载的包、版本、空间以及现有包是否保留。不要连接硬件。
+
+> 我只想跑虚拟板。用 STM32F407ZG，target 选 qemu，准备缺少的编译器和模拟器。显示计划后按我已授权的范围执行，完成后复查 ready.qemu。
+
+没有原生 MCP 的客户端也能通过标准库调用器预览。从**固定服务目录**打开 PowerShell，运行以下只读示例。若有多处安装，先确认 `$homeDir`。
+
+```powershell
+$homeDir = (Resolve-Path '.\MCP').Path
+$python = Join-Path $homeDir '.venv\Scripts\python.exe'
+$bridge = '.\skills\rt-thread-studio\scripts\studio_mcp.py'
+$req = @{chip='STM32F407ZGT6'; board='STM32F407-ATK-EXPLORER'; action='install'; apply=$false}
+$reply = $req | ConvertTo-Json -Compress | & $python -I -B $bridge --home $homeDir call studio_environment --json-file - | ConvertFrom-Json
+if ($LASTEXITCODE -or -not $reply.ok) { throw $reply.error }
+$reply.result | Select-Object can_apply,ready,blocked,changes,download_bytes,install_bytes
+$reply.result.packages | Select-Object name,version,installed,destination,cached_file,sha256
+```
+
+先核对上述版本、目标和安装范围。只有确认要改这份 Studio 的 SDK、`can_apply` 为真且确有缺失时，才在同一 PowerShell 窗口运行下一段。需要安装时先保存代码、退出 Studio 再重新预览。不要在多人共用的 IDE 中替其他人改环境。
+
+```powershell
+if (-not $reply.result.can_apply -or -not $reply.result.changes) { throw 'No approved changes to apply' }
+$req.apply = $true
+$req.expected_sha256 = $reply.result.plan_sha256
+$done = $req | ConvertTo-Json -Compress | & $python -I -B $bridge --home $homeDir --timeout 900 call studio_environment --json-file - | ConvertFrom-Json
+if ($LASTEXITCODE -or -not $done.ok -or -not $done.result.ready) { throw 'Recheck the environment before retrying' }
+$done.result | Select-Object applied,ready,installed,pending
+```
+
+- **装到哪里**　官方包解压到所选 Studio 的 `repo\Extract` 版本目录。预览中的 `matched` 检查现有关键文件。新装时核验官方 ZIP、Git 提交和完整文件树。关键文件不匹配时保留原目录。部分包的 YAML 版本与发布标签不同，预览列出两者。重开 Studio 后核对 SDK 管理器，服务按文件和实际构建结果检查。
+- **离线安装**　首次接入 MCP 的 Python 依赖需预先准备好。联网电脑用相同的芯片、板型和选项，以 `action="cache"` 预览并提交。只复制清单对应的原始 ZIP 到另一台电脑预览所列的 `cached_file` 位置，默认 `MCP\state\sdk-cache`。改用 `action="install",offline=true` 重新预览和提交。缓存摘要不符时先把冲突文件另存，核对软件版本和来源。安装时保留足够的下载、解压空间。
+- **撤销支持包**　用上次安装的芯片、板名、目标、`with_sdk` 和 `with_probe`，改成 `action="rollback"` 获取新计划。仅最近一次由本服务新增且内容未变的包可移出，提交后 `backup` 给出保留位置。先检查其他工程是否依赖这些包。恢复方式为再次预览安装，独立保留备份和工程。安装器中“撤销接入”只撤销选中的客户端批次。
+- **直接编译**　用 `studio_bringup` 时默认 `with_sdk=false`，自带的板级实现用已有或新装的 GCC 构建。指定 `with_sdk=true` 才额外准备芯片包与适配的板级包。两条路线共用工具链，生成的 5.2.1 工程不会混入其他版本 BSP。`with_probe=true` 为支持的 F407ZG 额外备好 ST-LINK 工具，不会安装系统 USB 驱动。
+- **失败后复查**　SDK 预览、`studio_projects`、`studio_diagnostics` 分别说明包、工程、构建到了哪一步。保留已创建的工程，排错后从 `studio_build` 继续。下载分批时可以先缓存再安装。超时后不要重复发送烧录或写入命令。
 
 ## 新建仿真工程
 
@@ -87,6 +127,8 @@ $info.results.studio_projects
 ```
 
 这条路线使用 RT-Thread 5.2.1 标准版和 STM32F407 虚拟板。仿真仅验证虚拟板，不能证明实板接线、供电或时钟正确。
+
+转移到新电脑、查找引脚冲突或准备现场演示时，按[换机、排障与首板验收附录](field-guide.zh-CN.md)核对资料、离线依赖与验收记录。`studio_status.components` 会逐项检查启动文件、CDT、JRE 和诊断数据库。看到缺失项先修复对应 Studio，`studio_environment` 的 `cache` 操作仍可独立备包。
 
 ## 检查、升级和撤销
 
@@ -114,7 +156,7 @@ $info.results.studio_projects
 | 看到的情况 | 处理办法 |
 | --- | --- |
 | 首次准备环境失败 | 确认机器为 Windows x64，允许 Windows PowerShell 运行，能访问 `files.pythonhosted.org`、`pypi.org` 和 Python 下载源。网络恢复后重试。不要关闭证书或文件校验。 |
-| 找不到 Studio 或支持包 | 检查 Windows 安装登记、IDE 目录和 [工具链相对路径](../MCP/tools.json)，通过 Studio 补齐包后再试。 |
+| 找不到 Studio 或支持包 | 检查 Windows 安装登记、IDE 目录和 [工具链相对路径](../MCP/tools.json)，基础 IDE 需在本机完成安装。缺少 GCC 或 QEMU 可从 `studio_environment` 开始。 |
 | 预览发现同名服务或 Skill | 先核对原来的路径。希望保持原配置时改选通用导出。 |
 | 安装后智能体看不到工具 | 完全退出并重启客户端，确认使用正确的本地用户和模式，再检查 MCP 信任、启用状态及组织策略。 |
 | 目录不能修改或文件被占用 | 检查路径是否可写，关闭正在写配置的客户端。避免符号链接、目录联接和硬链接。 |
@@ -126,4 +168,4 @@ $info.results.studio_projects
 
 配置合并仅插入条目，保留原始字节。服务目录中的 `.rtthread-undo.json` 记录路径、摘要和插入位置，无需存放完整客户端配置。升级受管理的 Skill 时可记录上一版技能文件。请将这些本地记录留在自己的电脑上。
 
-在 Windows 隔离用户目录中测试了多客户端同时安装、重复安装、离线检查、冲突拒绝、撤销和故障回滚。Codex CLI 读取了注册项，Claude Code 完成连接。GitHub Copilot CLI 1.0.129 同时识别用户级服务和个人 Skill。Cursor 只做了配置文件与冲突测试，VS Code Local 核对过编辑器配置格式，均未在对话界面运行模型。DeepSeek Harness 同版官方连接器读取测试补丁中的配置后，实际创建了工程、编辑 C、编译并运行 QEMU，两次英文路径试验均通过 29 项检查。DeepSeek 测试使用隔离目录，没有改动日常桌面配置或调用云端模型。各客户端是否自动选择工具仍需在自己的新会话中确认。
+在 Windows 隔离用户目录中测试了多客户端同时安装、重复安装、离线检查、冲突拒绝、撤销和故障回滚。对 `e62ddf7` 旧包实测了全选升级，工具从 33 项变为 39 项。7 个入口共用 6 份 Skill，原有客户端配置未被改写。升级后检查通过，重复安装写入 0 项。连续撤销两次后，原配置逐字节恢复，用户工程保留。Codex CLI 读取了注册项，Claude Code 完成连接。GitHub Copilot CLI 1.0.129 同时识别用户级服务和个人 Skill。Cursor 只做了配置文件与冲突测试，VS Code Local 核对过编辑器配置格式，均未在对话界面运行模型。DeepSeek Harness 同版官方连接器读取测试补丁中的配置后，实际创建了工程、编辑 C、编译并运行 QEMU，两次英文路径试验均通过 29 项检查。DeepSeek 测试使用隔离目录，没有改动日常桌面配置或调用云端模型。各客户端是否自动选择工具仍需在自己的新会话中确认。

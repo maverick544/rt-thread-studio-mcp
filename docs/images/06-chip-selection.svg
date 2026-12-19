@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="393" viewBox="0 0 1000 393" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">从芯片名到可用环境</title><desc id="desc">芯片名用来查询芯片包，实际板名和版本用于选择板级支持包，QEMU 机型只用于仿真。</desc>
+<rect x="1" y="1" width="998" height="391" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">从芯片名到可用环境</text>
+<text x="971" y="47" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">三种线索分开确认</text>
+<rect x="26" y="78" width="272" height="287" rx="9" fill="#F2F6FA" stroke="none" stroke-width="1.5"/>
+<rect x="135" y="122" width="54" height="54" rx="6" fill="#FFFFFF" stroke="#1E5083" stroke-width="3"/>
+<rect x="148" y="135" width="28" height="28" rx="4" fill="#FFFFFF" stroke="#1E5083" stroke-width="2.5"/>
+<path d="M146 121v-8 M146 177v8 M134 133h-8 M190 133h8" fill="none" stroke="#1E5083" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M162 121v-8 M162 177v8 M134 149h-8 M190 149h8" fill="none" stroke="#1E5083" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M178 121v-8 M178 177v8 M134 165h-8 M190 165h8" fill="none" stroke="#1E5083" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="155" cy="142" r="2.5" fill="#1E5083"/>
+<text x="162" y="228" font-size="24" font-weight="700" fill="#112D46" text-anchor="middle">芯片完整丝印</text>
+<text x="162" y="268" font-size="22" font-weight="700" fill="#1E5083" text-anchor="middle" font-family="Consolas, Menlo, monospace">STM32F407ZGT6</text>
+<text x="162" y="323" font-size="20" font-weight="500" fill="#405B70" text-anchor="middle">再核对板名和版本</text>
+<path d="M298 222H333V120H356 M333 222V324H356 M333 222H356" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M348 114l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M348 216l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M348 318l8 6 -8 6" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="372" y="78" width="601" height="83" rx="9" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="467" y="128" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle">芯片包 CSP</text>
+<path d="M559 92v55" fill="none" stroke="#1E5083" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="581" y="111" font-size="21" font-weight="600" fill="#112D46" text-anchor="start">芯片族、头文件和链接脚本</text>
+<text x="581" y="142" font-size="20" font-weight="500" fill="#405B70" text-anchor="start">只有前缀命中时继续核对封装</text>
+<rect x="372" y="180" width="601" height="83" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="467" y="230" font-size="23" font-weight="700" fill="#006E63" text-anchor="middle">板级包 BSP</text>
+<path d="M559 194v55" fill="none" stroke="#006E63" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="581" y="213" font-size="21" font-weight="600" fill="#112D46" text-anchor="start">成品板按完整板名和硬件版本选</text>
+<text x="581" y="244" font-size="20" font-weight="500" fill="#405B70" text-anchor="start">自制板先核对原理图</text>
+<rect x="372" y="282" width="601" height="83" rx="9" fill="#FFF3DA" stroke="none" stroke-width="1.5"/>
+<text x="467" y="332" font-size="23" font-weight="700" fill="#8C4900" text-anchor="middle">QEMU 机型</text>
+<path d="M559 296v55" fill="none" stroke="#8C4900" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="581" y="315" font-size="21" font-weight="600" fill="#112D46" text-anchor="start">验证应用逻辑、队列与虚拟引脚</text>
+<text x="581" y="346" font-size="20" font-weight="500" fill="#405B70" text-anchor="start">不能据此判断真实引脚接线</text>
+</svg>

@@ -16,9 +16,9 @@ import { McpClientHost } from '@deepseek-ai/dsh-mcp-client'
 
 const [directory, action, project, flag] = process.argv.slice(2)
 if (!directory || !isAbsolute(directory) || !/^[A-Za-z][A-Za-z0-9_-]{1,39}$/.test(project ?? '') ||
-    !['--project', '--create'].includes(action) || process.argv.length > 6 ||
-    (flag !== undefined && !(flag === '--apply' && action === '--create'))) {
-  console.error('Usage: node deepseek.mjs <absolute MCP directory> (--project NAME | --create NAME [--apply])')
+    !['--project', '--create', '--board', '--evidence'].includes(action) || process.argv.length > 6 ||
+    (flag !== undefined && !(flag === '--apply' && ['--create', '--board'].includes(action)))) {
+  console.error('Usage: node deepseek.mjs <absolute MCP directory> (--project NAME | --create NAME [--apply] | --board NAME [--apply] | --evidence NAME)')
   process.exit(2)
 }
 
@@ -55,7 +55,7 @@ async function connect() {
   assert.equal(handle.current().state, 'connected')
   const tools = ctx.tools.getAll().filter(tool => handle.registers(tool))
   toolCount = tools.length
-  assert(toolCount >= 33 && tools.every(tool => tool.name.startsWith(prefix)))
+  assert(toolCount >= 39 && tools.every(tool => tool.name.startsWith(prefix)))
 }
 
 async function call(name, args = {}) {
@@ -156,11 +156,53 @@ async function create(stock) {
            csv_sha256: capture.csv_sha256 }
 }
 
+// Local build only. Neither step downloads SDKs or opens a probe, a port or a GUI.
+async function boardEvidence() {
+  const report = await call('studio_evidence', { project })
+  assert(report.target === 'hardware_project' && report.physical_run_verified === false)
+  assert(report.reference_consistent && report.link_audit.clean && report.link_audit.map_verified)
+  assert.equal(report.studio_nano_flag, false)
+  assert.match(report.elf_sha256, /^[a-f0-9]{64}$/)
+  return { mode: 'board-evidence', chip: report.profile.chip, elf_sha256: report.elf_sha256,
+           files: report.reference_kernel.matched, versions: report.build_versions, build: report.build_summary,
+           flash_bytes: report.memory.flash_bytes, ram_bytes: report.memory.ram_bytes,
+           physical_run_verified: false }
+}
+
+async function boardDemo(stock) {
+  const root = resolve(home, '..', 'Projects')
+  const target = join(root, project)
+  assert.equal(resolve(stock.projects_root), root)
+  assert(!existsSync(target) && !stock.projects.some(row => row.name.toLowerCase() === project.toLowerCase()))
+  const opts = { chip: 'STM32F103C8T6', board: 'custom-f103c8', with_sdk: false, offline: true }
+  const env = await call('studio_environment', opts)
+  assert(!env.applied && env.board_profile && env.chip_id === 'STM32F103C8')
+  const args = { ...opts, name: project, settings: { clock_hz: 64000000 } }
+  const plan = await call('studio_bringup', args)
+  assert(!plan.applied && !plan.hardware_accessed && !existsSync(target))
+  assert.equal(plan.environment.plan_sha256, env.plan_sha256)
+  assert.equal(plan.board_plan.clock.sysclk_hz, args.settings.clock_hz)
+  assert.deepEqual(plan.board_plan.pins, {})
+  const ready = plan.can_apply && env.ready && env.changes.length === 0
+  if (flag !== '--apply') return { mode: 'board-preview', applied: false, chip: opts.chip,
+    ready, missing: env.changes, blocked: env.blocked, warnings: plan.board_plan.warnings }
+  step = 'the compiler must already be available'
+  assert(ready)
+  const result = await call('studio_bringup', { ...args, apply: true, expected_sha256: plan.plan_sha256 })
+  assert(result.applied && result.stage === 'complete' && !result.hardware_accessed && !result.flashed)
+  const proof = await boardEvidence()
+  assert(proof.chip === opts.chip && proof.elf_sha256 === result.evidence.elf_sha256)
+  assert(proof.build.errors === 0 && proof.build.warnings === 0 && !proof.build.reused_elf)
+  return { ...proof, mode: 'board-built' }
+}
+
 async function run() {
   try {
     await connect()
     const stock = await call('studio_projects')
     if (action === '--create') return await create(stock)
+    if (action === '--board') return await boardDemo(stock)
+    if (action === '--evidence') return await boardEvidence()
     assert(stock.projects.filter(row => row.name === project).length === 1)
     return { mode: 'read', ...await inspect() }
   } finally {

@@ -10,6 +10,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 LOCAL = HERE / 'studio.local.json'
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+from studio_installation import studio_components
 
 
 def require(flag, reason):
@@ -36,15 +39,11 @@ def check_template():
 def check_ide(ide):
     spec = json.loads((HERE/'tools.json').read_text(encoding='utf-8-sig'))
     tools = {k: ide / Path(spec[k]).relative_to('IDE') for k in ('make','gcc','qemu')}
-    required = [ide/'studio.exe', ide/'eclipsec.exe', ide/'studio.ini', ide/'configuration/config.ini',
-                ide/'configuration/org.eclipse.equinox.simpleconfigurator/bundles.info', ide/'jre/bin/java.exe',
-                *tools.values(), *(tools['gcc'].with_name('arm-none-eabi-'+n+'.exe')
-                                  for n in ('gdb','nm','addr2line','objcopy','size','objdump'))]
-    for exe in required:
-        require(exe.is_file() and exe.resolve().is_relative_to(ide), 'Missing or external Studio file: '+str(exe))
-    require(any((ide/'plugins').glob('org.eclipse.cdt.managedbuilder.core_*')), 'Missing Studio CDT plugin.')
-    require(len(list((ide/'plugins').glob('org.rt-thread.studio.serial.putty_*/Firebird/DIAGNOSIS.FDB')))==1,
-            'Expected one Studio serial plugin diagnostic database.')
+    missing = [key for key, ok in studio_components(ide).items() if not ok]
+    require(not missing, 'Missing, ambiguous or external Studio component: '+', '.join(missing))
+    make = tools['make']  # studio_environment can supply the optional compiler and emulator.
+    require(make.is_file() and make.resolve().is_relative_to(ide) and make.stat().st_size > 0,
+            'Missing or external Studio Make: '+str(make))
 
 
 def main():

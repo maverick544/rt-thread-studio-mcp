@@ -1,4 +1,4 @@
 interface:
   display_name: "RT-Thread Studio"
-  short_description: "用本机 MCP 创建和修改 RT-Thread 工程，编译、调试并核验 QEMU 波形"
-  default_prompt: "用 $rt-thread-studio 检查本机工具和目标工程，完成所需开发并用构建记录与仿真数据验证。"
+  short_description: "用 MCP 配置芯片环境、创建标准版工程、编译、核验仿真波形或调试板卡"
+  default_prompt: "用 $rt-thread-studio 核对目标芯片、板型和本机依赖，预览所需变更并按授权完成工程开发与验证。"

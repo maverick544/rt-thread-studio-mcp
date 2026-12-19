@@ -213,7 +213,7 @@ def diagnostics(project: str=core.DEMO, configuration: str="Debug", limit: int=1
 
 
 def _arm(name, *args):
-    exe = core.tool_paths()["gcc"].with_name(f"arm-none-eabi-{name}.exe")
+    exe = core.tool_paths(("gcc",))["gcc"].with_name(f"arm-none-eabi-{name}.exe")
     run = sp.run([exe, *args], cwd=exe.parent, stdin=sp.DEVNULL, capture_output=True,
                  timeout=25, creationflags=core.NO_WINDOW)
     if run.returncode:
@@ -368,7 +368,7 @@ def _export(project, configuration, elf, meta, identity, chunks, scope):
         expected = {**{name:row["sha256"] for name,row in files.items()},index.name:core.file_sha256(index)}
         reused = final.exists()
         if not reused:
-            staging.rename(final)   # Windows rename does not replace an existing directory.
+            core.publish_directory(staging,final)   # Windows rename does not replace an existing directory.
         if not final.is_dir() or final.is_symlink() or final.is_junction() or final.resolve()!=final:
             raise FileExistsError("Export folder conflicts with existing destination")
         if {p.name for p in final.iterdir()}!=set(expected) or any(

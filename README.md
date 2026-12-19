@@ -1,26 +1,49 @@
 # RT-Thread Studio MCP
 
-用智能体在 Windows 上读写 RT-Thread Studio 工程、调用 CDT 构建、运行 STM32F407 QEMU，并用 GDB、串口和引脚采样核对固件行为。仓库提供 **33 个 MCP 工具**、一份可单独安装的 Agent Skill 和可重复运行的摩尔斯信标示例。
+让支持 MCP 的智能体在 Windows 上检查芯片环境、准备官方工具和支持包、创建 RT-Thread 标准版工程、修改 C 代码、调用 Studio 编译并核验固件。仓库提供 **39 个工具**、可独立安装的 **Agent Skill**、图文手册和可复现的 QEMU 示例。
 
-Local stdio MCP server for RT-Thread Studio on Windows. Replay the recorded trace on any machine with Python, or build and debug a new STM32F407 QEMU project with Studio. This independent project does not program physical boards.
+Local stdio MCP server and agent skill for RT-Thread Studio. Prepare pinned SDK packages, generate and build selected STM32F1/F4 projects or run the F407 QEMU lab. Hardware actions require explicit selection and confirmation. This independent project is not affiliated with RT-Thread or ST.
 
-[图文使用说明](docs/guide.zh-CN.md) · [打印版 PDF](docs/guide.zh-CN.pdf) · [离线网页源码](docs/guide.zh-CN.html) · [工具与接口](docs/tools.zh-CN.md) · [验收记录](docs/verification.zh-CN.md) · [DeepSeek 与其他客户端](docs/clients.zh-CN.md) · [Skill 入口](skills/rt-thread-studio/SKILL.md)
+**[下载 GitHub ZIP](https://github.com/maverick544/rt-thread-studio-mcp/archive/refs/heads/main.zip)**　·　[图文手册](docs/guide.zh-CN.md)　·　[PDF](docs/guide.zh-CN.pdf)　·　[离线 HTML](docs/guide.zh-CN.html)　·　[换机、排障与首板验收表](docs/field-guide.zh-CN.md)　·　[接口索引](docs/tools.zh-CN.md)　·　[实测与限制](docs/verification.zh-CN.md)
 
-## Windows 一键安装 MCP 和 Skill
+## 从下载到第一次对话
 
-**[下载 GitHub ZIP](https://github.com/maverick544/rt-thread-studio-mcp/archive/refs/heads/main.zip)**　·　[安装、检查和撤销](docs/install.zh-CN.md)　·　[查看启动脚本](install.cmd)
+1. 在 Windows x64 上正式安装 RT-Thread Studio，保留 CDT、JRE、Make 等基础组件。当前以 2.3.1 实测。初次安装本服务需要联网，无需预装 Git、Python、uv 或 Node.js。
+2. **完整解压**仓库，在根目录双击 [install.cmd](install.cmd)。关闭要配置的智能体，勾选自己的客户端。用本地英文短路径存放服务和工程，选择包含 `studio.exe` 的 IDE 目录。先预览，再点安装。
+3. 重开客户端，在新对话发送下面的口令。只在确认本机路径正确后信任所选服务。
 
-适用于已安装 RT-Thread Studio 和配套工具链的 Windows x64 主机。实测 Studio 2.3.1。首次启动需联网，无需预装 Git、Python、uv 或 Node.js。
+> 用 rtthread_studio 检查连接，调用 studio_status、studio_projects。告诉我 ARM 编译器、QEMU 哪些已就绪，列出已有工程。只读，不开窗口。
 
-1. **全部解压**，在解压后的仓库根目录双击 `install.cmd`。
-2. 退出需要配置的客户端，在中文向导中勾选它们。核对 Studio 和服务目录，点击 **安装**。服务目录用本地英文路径，避免旧版编译器找不到头文件。
-3. 看到工具发现成功后，重启客户端，在新对话粘贴下面的口令。第一次使用时按客户端提示核对本地命令并授权。
+安装器支持 Codex、Claude Code、Cursor、VS Code Copilot、VS Code Local 和 DeepSeek Harness 桌面配置。其他本地 stdio 客户端可选通用导出。只改所选项。保留固定服务和工具目录，安装后可以移走下载 ZIP 和解压目录。再次双击服务目录的 `install.cmd` 可检查、添加客户端或撤销最近一次接入。
 
-> 请用 rtthread_studio 检查环境并列出工程。只调用 studio_status 和 studio_projects，不创建工程，不启动 IDE。
+[安装、升级和撤销](docs/install.zh-CN.md) · [跨客户端实测](docs/clients.zh-CN.md) · [Skill 入口](skills/rt-thread-studio/SKILL.md)
 
-向导支持 Codex、Claude Code、Cursor、VS Code 的 Copilot 与 Local 模式，以及 DeepSeek Harness 桌面配置。其他支持本地 stdio 的智能体可选 **通用导出** 后手动导入。安装器先做本地自检，再合并所选配置。原有同名项指向别处时会提示冲突。
+## 让智能体配置芯片环境
 
-安装完成后可移走下载包和解压目录。保留服务目录与工具目录。再次双击**服务目录**里的 `install.cmd` 可以检查、增加客户端或撤销最近一次接入。已完成一键安装可跳过手动配置，直接看[新建仿真工程](docs/install.zh-CN.md#新建仿真工程)。
+下面的示例都可直接粘贴。按实际板名、晶振、原理图和所需权限替换参数。
+
+| 你的目标 | 对智能体说 |
+|---|---|
+| 只查缺什么 | 用 studio_environment 预览 STM32F407ZGT6 和 STM32F407-ATK-EXPLORER 的支持包。列出会下载的版本、空间、目标目录和阻断原因，不执行。 |
+| 还不确定板子叫什么 | 先用 studio_environment 只传芯片 STM32F103C8T6，把 board_options 里的候选板名、时钟、ADC 和 PWM 引脚列给我，等我核对接线。先不安装，也不建项。 |
+| 准备离线包 | 同一目标用 action=cache 预览，确认后只下载官方 ZIP 到本机缓存。告诉我每个文件的存放位置和 SHA-256。 |
+| 自动建项和编译 | 我的自制板是 STM32F103C8T6，板名 custom-f103c8。用内部时钟，不接外设。用 studio_bringup 预览后新建 FirstBoard，按需准备工具，编译并导出标准版依据。保留原项目，不连接硬件。 |
+| 仿真和波形 | 用 STM32F407ZG 的 qemu 目标准备环境，新建 PulseDemo，调用 studio_verify 编译、检查消息队列与 PF9，给我波形报告，不开窗口。 |
+| 观察面板操作 | 确认活动面板属于 PulseDemo，调用 studio_panel 的 capture，给我这次会话中的指令时间、灯态与波形。 |
+
+### 支持范围
+
+| 能力 | 已实现的范围 |
+|---|---|
+| 检索与装包 | [官方索引](https://github.com/RT-Thread-Studio/sdk-index)固定快照。13 个 STM32 / GD32 芯片包、1,166 条去重标识、5 个板级包和 GCC、QEMU、ST-LINK 工具，共 21 个经校验的归档。未列入自动清单的组合作为线索返回。 |
+| 实板生成与编译 | STM32F407ZG、STM32F103C8、STM32F103ZE 及相应 T6 订货号。内置独立的 RT-Thread 5.2.1 标准版精简工程。可配置时钟、USART1、LED GPIO、ADC1 和 TIM3 PWM。默认不启用外部引脚。 |
+| 虚拟板 | STM32F407 探索者教学工程，支持消息队列、PF9、FinSH、GDB、实时面板、独立采样及同会话记录。 |
+| 硬件调试 | 已登记的 F407ZG 实板 Debug 工程具有受限的 ST-LINK 下载入口。指定 Windows COM 口可采集串口摘要及有限的 FinSH 查询。尚未用实体板完成下载和运行验收。 |
+| 证据 | 对当前 ELF 核验参考源码、内核标志、链接符号和存储分区，按需导出 HTML 与 JSON。可附已有仿真结果或操作者指定的串口摘要。 |
+
+**注意**　`studio_environment` 默认预览官方支持包，`studio_bringup` 默认用自带的板级实现，只在缺少编译器时补工具。需要官方 CSP / BSP 时显式选择 `with_sdk=true`。二者提交时均须复用该操作最外层的计划摘要。SDK 解压到所选 Studio 的版本目录，安装器的客户端撤销与 SDK 撤销分开。支持包能匹配的型号多于能一键创建的工程，实际接线须另核。
+
+**实物操作**　默认预览不连接设备。探测和编程要分步授权，核实芯片、探针号、目标 UID、固件与受影响扇区。写入会覆盖已有程序和数据，随后复位。不要在需要保留启动引导程序的设备上使用直启模板。程序设计、编译或仿真均不会自动烧录。详见[实板操作与边界](skills/rt-thread-studio/references/hardware.md)。
 
 ![PF9 低电平点亮，三个脉冲长短长。图中标出一次完整的 K 和各边沿的采样区间。](docs/images/05-pf9-scope.svg)
 
@@ -36,7 +59,7 @@ python -I -B examples/morse-beacon/demo.py --min-cycles 2
 
 ## 手动安装并仿真
 
-测试环境使用 RT-Thread Studio 2.3.1、Windows x64、CPython 3.13 和 uv。Studio 须单独安装，包括它的 CDT、JRE、ARM GCC 5.4.1、Make 和 RealThread QEMU 4.2.0.4 支持包。相对路径见 [tools.json](MCP/tools.json)。仓库不分发 IDE、编译器或 QEMU。建议用较短的本地英文工作路径，避免旧工具链的路径限制。
+测试环境使用 RT-Thread Studio 2.3.1、Windows x64、CPython 3.13 和 uv。Studio 须单独安装，包括 CDT、JRE 和 Make。仿真需要 ARM GCC 5.4.1 和 RealThread QEMU 4.2.0.4，可通过 `studio_environment` 按需补齐。相对路径见 [tools.json](MCP/tools.json)。仓库不分发 IDE、编译器或 QEMU。建议用较短的本地英文工作路径，避免旧工具链的路径限制。
 
 在 PowerShell 中执行下列命令。已有仓库副本时，从副本根目录直接执行第二段。
 
@@ -58,7 +81,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Check the Studio installation' }
 & $py -I -B .\MCP\configure.py --ide $ide
 ```
 
-配置仅绑定这一份仓库。运行下面的检查应看到 `ok=True` 和 `count=33`。更换 PowerShell 窗口后需重新定义变量。
+配置仅绑定这一份仓库。运行下面的检查应看到 `ok=True` 和 `count=39`。更换 PowerShell 窗口后需重新定义变量。
 
 ```powershell
 $py = '.\MCP\.venv\Scripts\python.exe'
@@ -69,7 +92,7 @@ $info | Select-Object ok,count,missing,errors
 $info.results.studio_projects
 ```
 
-先预览，确认目标路径后再加入 `--apply`。脚本调用 MCP 创建独立工程、预览和写入 C 驱动、复读摘要、全量构建、验证队列与 LED、采样并生成报告。它不打开桌面窗口，不会覆盖同名工程。运行需要几分钟。
+先确认 `$info.results.studio_status.ready.qemu` 为真。缺少工具时见[按需装包](docs/install.zh-CN.md#按需准备芯片环境)。先预览，确认目标路径后再加入 `--apply`。脚本调用 MCP 创建独立工程、预览和写入 C 驱动、复读摘要、全量构建、验证队列与 LED、采样并生成报告。它不打开桌面窗口，不会覆盖同名工程。运行需要几分钟。
 
 ```powershell
 & $py -I -B .\examples\morse-beacon\demo.py --create RTT_Beacon

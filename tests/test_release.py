@@ -102,7 +102,12 @@ class PackageTests(unittest.TestCase):
     def test_annotated_tool_inventory(self):
         tree=ast.parse((MCP/'server.py').read_text(encoding='utf-8'))
         funcs=[f for f in tree.body if isinstance(f,ast.FunctionDef) and f.name.startswith('studio_')]
-        self.assertEqual(33,len(funcs))
+        self.assertEqual(39,len(funcs))
+        self.assertTrue({"studio_environment","studio_bringup","studio_create_board","studio_flash",
+                         "studio_serial","studio_evidence"} <= {f.name for f in funcs})
+        for fn in funcs:
+            optional = fn.args.args[len(fn.args.args)-len(fn.args.defaults):]
+            self.assertNotIn("project",[a.arg for a in optional],fn.name)
         for fn in funcs:
             self.assertTrue(ast.get_docstring(fn),fn.name)
             self.assertTrue(fn.decorator_list,fn.name)
@@ -129,6 +134,20 @@ class BridgeTests(unittest.TestCase):
                     {'project':'A','lines':0},{'project':'A','lines':320},{'project':'A','aply':False}):
             with self.assertRaises(bridge.InputError):bridge.validate(schema,arg)
         bridge.validate(schema,dict(project='RTT_Beacon',lines=300,apply=False))
+
+    def test_explicit_open_and_nested_board_settings(self):
+        spec={"properties":{"project":{"type":"string"}},"title":"studio_openArguments","required":["project"]}
+        bridge.validate(spec,{"project":""})
+        with self.assertRaises(bridge.InputError):
+            bridge.validate(spec,{})
+        nested={"type":"object","additionalProperties":False,"required":["blink_ms"],
+                "properties":{"blink_ms":{"type":"integer"},"led_active_low":{"type":"boolean"}}}
+        schema={"properties":{"settings":{"anyOf":[nested,{"type":"null"}]}}}
+        for good in (None,{"blink_ms":350,"led_active_low":True}):
+            bridge.validate(schema,{"settings":good})
+        for bad in ([],{},{"blink_ms":True},{"blink_ms":350,"unknown":0},"{}"):
+            with self.assertRaises(bridge.InputError):
+                bridge.validate(schema,{"settings":bad})
 
     def test_duplicate_and_conflicting_json(self):
         for raw in ('{"a":1,"a":2}','{"project":"B"}','{"apply":NaN}','[]'):

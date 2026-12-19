@@ -42,3 +42,25 @@ def registered_studios():
             except OSError:
                 continue
     return candidates
+
+
+def studio_components(ide):
+    """Presence checks shared by the binder, status and SDK/board previews. No tools run."""
+    def usable(item, allow_dir=False):
+        try:
+            return (item.resolve(strict=True).is_relative_to(ide) and
+                    ((allow_dir and item.is_dir()) or (item.is_file() and item.stat().st_size > 0)))
+        except (OSError, RuntimeError):
+            return False
+
+    files = {
+        "GUI": "studio.exe", "CLI": "eclipsec.exe", "JRE": "jre/bin/java.exe",
+        "studio.ini": "studio.ini", "config.ini": "configuration/config.ini",
+        "bundles.info": "configuration/org.eclipse.equinox.simpleconfigurator/bundles.info",
+    }
+    present = {key: usable(ide / rel) for key, rel in files.items()}
+    plugins = ide / "plugins"
+    present["CDT"] = any(usable(p, True) for p in plugins.glob("org.eclipse.cdt.managedbuilder.core_*"))
+    databases = list(plugins.glob("org.rt-thread.studio.serial.putty_*/Firebird/DIAGNOSIS.FDB"))
+    present["DIAGNOSIS.FDB"] = len(databases) == 1 and usable(databases[0])
+    return present

@@ -104,7 +104,11 @@ class InstallTests(unittest.TestCase):
     def test_outputs_are_a_scoped_subset(self):
         self.assertIn("installer/wizard.py", self.files)
         self.assertIn("install.cmd", self.files)
-        self.assertEqual(len(self.skill), 8)
+        self.assertEqual(len(self.skill), 9)
+        self.assertIn('references/hardware.md', self.skill)
+        for name in ("docs/guide.zh-CN.html","docs/guide.zh-CN.pdf","docs/field-guide.zh-CN.md",
+                     "MCP/sdk-catalog.json","tools/check_board_elf.py","examples/clients/deepseek.mjs"):
+            self.assertIn(name, self.files)
         for name in self.files:
             self.assertNotIn(".venv", name)
             self.assertNotIn("node_modules", name)
@@ -142,10 +146,10 @@ class InstallTests(unittest.TestCase):
                 if original is not None:
                     self.store(target.config, original)
                 plan = self.plan(host)
-                self.assertEqual(len(plan), 9)
+                self.assertEqual(len(plan), len(self.skill) + 1)
                 records = [receipt(change, host, key) for key, change in plan.items()]
                 self.assertNotIn(b"private_value", encode(records))
-                self.assertEqual(commit(plan.values()), 9)
+                self.assertEqual(commit(plan.values()), 1 + len(self.skill))
                 self.assertEqual(self.plan(host, [records]), {})
                 commit([undo_change(row, plan[row["key"]].path) for row in records])
                 self.assertEqual(read(target.config), original)
