@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>@@PROJECT@@ · RT-Thread 仿真验收</title>
+<style>
+:root{--paper:#f3f5f2;--ink:#122b35;--muted:#52676e;--teal:#007765;--line:#d8e1de;--aqua:#59e4c6;--gold:#e4ac59}
+*{box-sizing:border-box}
+body{font:15px/1.62 'Microsoft YaHei UI','Microsoft YaHei',sans-serif;color:var(--ink);background:var(--paper);margin:0}
+main{margin:auto;max-width:1160px;padding:23px 32px 42px}
+header,footer,.between,.hero,.row,.legend,.brand{display:flex;align-items:center;justify-content:space-between;gap:14px}
+header{padding-bottom:17px;border-bottom:1px solid #cdd8d3;font-size:13px;color:var(--muted)}
+.brand{font-size:15px;font-weight:700;color:var(--ink);gap:11px}
+.brand svg{height:30px;width:42px}
+.hero{padding:25px 0 22px;flex-wrap:wrap}
+h1,h2,p{margin:0}
+h1{font-size:clamp(24px,3.1vw,38px);line-height:1.3;letter-spacing:-1px;overflow-wrap:anywhere}
+h2{font-size:18px;line-height:1.35}
+.hero p{font-size:14px;margin-top:8px;color:var(--muted)}
+.success{color:var(--teal);font-size:14px;font-weight:bold;display:flex;align-items:center;gap:9px}
+.success b{background:var(--teal);color:white;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;font-weight:400}
+.mono,code,output,.kpi strong,.value,.legend b{font-family:Consolas,'Cascadia Mono',monospace;font-variant-numeric:tabular-nums}
+.metrics,.twins,.kpi,.wave,section.panel{border-radius:15px}
+.metrics{background:white;display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);padding:20px 0}
+.kpi{padding:0 24px;position:relative;min-width:0}
+.kpi+.kpi:before{content:'';height:90%;border-left:1px solid var(--line);position:absolute;top:5%;left:0}
+.kpi small,.sub{font-size:13px;color:var(--muted)}
+.kpi strong{font-size:clamp(28px,3.1vw,38px);line-height:1.3;display:block;letter-spacing:-.9px}
+.kpi span{font-weight:400;font-size:16px;color:var(--muted)}
+.kpi:first-child strong,.teal{color:var(--teal)}
+.wave{margin:18px 0;color:#fff;background:#102a35;padding:22px 26px 19px;overflow:hidden}
+.wave .sub{color:#b6ccd3;margin-top:4px}
+.wave .value{color:var(--aqua)}
+.legend{align-items:flex-end}
+.legend b{color:var(--aqua);font-size:16px;white-space:nowrap}
+#scope{display:block;width:100%;margin:10px 0 0;cursor:crosshair;touch-action:pan-y}
+#scope text{font:14px Consolas,'Microsoft YaHei',sans-serif;fill:#cce0e5}
+#scope .label{font-size:12px;fill:#9fb9c2}
+.row{justify-content:flex-start;flex-wrap:wrap;font-size:13px;color:#bfd5dc;gap:7px 27px;padding-top:12px;border-top:1px solid #2c4854}
+output{color:white;font-size:15px;margin-left:5px}
+#bulb{display:inline-block;border-radius:100%;width:10px;height:10px;margin-right:5px;background:#587079}
+#bulb.on{background:#ffd17a;box-shadow:0 0 12px #e5a046}
+.mobile-axis{display:none}#scrub{width:100%;margin:9px 0 0;accent-color:#5fe0c6;cursor:pointer}
+.twins{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+section.panel{padding:22px 25px;background:#fff;border:1px solid var(--line);min-width:0}
+.panel h2{margin-bottom:15px}
+.panel .between{font-size:14px;line-height:1.6;padding:6px 0;align-items:flex-start;overflow-wrap:anywhere}
+.panel .between:not(:last-child){border-bottom:1px solid #edf1ee}
+.between .value{font-weight:bold;text-align:right}
+.panel .sub{margin-top:11px}
+.panel .between span:first-child{min-width:4em}
+.thin{height:7px;background:#e7eeeb;border-radius:3px;margin:3px 0 9px;overflow:hidden}
+.thin b{display:block;background:var(--teal);height:100%}
+.trace-meta{margin-top:18px}
+summary{font-weight:bold;cursor:pointer}
+details{margin-top:16px;background:white;padding:15px 22px;border:1px solid var(--line);border-radius:12px}
+details code{font-size:13px;display:block;word-break:break-all;color:#214b5b}
+details p{margin-top:12px;color:#435962;font-size:13px}
+footer{font-size:12px;margin-top:20px;color:#52676e}
+button{font:inherit;background:white;border:1px solid #becfc8;color:var(--ink);border-radius:7px;padding:7px 13px;cursor:pointer}
+button:hover{border-color:var(--teal)}
+@media(max-width:750px){
+ main{padding:16px 14px 30px}.twins{grid-template-columns:1fr;gap:12px}.metrics{grid-template-columns:1fr 1fr;row-gap:18px;padding:16px 0}.kpi{padding:0 15px}.kpi:nth-child(3):before{border:0}
+ .wave{padding:17px 15px}.legend,.hero{align-items:flex-start;flex-direction:column;gap:9px}header{font-size:11px}.brand{font-size:12px}.brand svg{width:30px}.legend b{font-size:13px}
+ #scope{height:134px;margin:3px 0 0}#scope text{display:none}.mobile-axis{display:flex;justify-content:space-between;font:12px Consolas,monospace;color:#c1d7dc;margin:-12px 0 10px}section.panel{padding:17px}footer{display:block}footer button{margin-top:10px}.row{column-gap:15px}.sub{font-size:12px}.hero{padding:18px 0}.kpi small{font-size:12px}
+}
+@media print{*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:#fff}main{padding:0}.panel,.wave,details{break-inside:avoid}button,#scrub{display:none}.wave{margin:12px 0}footer{margin-top:10px}}
+</style>
+</head>
+<body><main>
+<header><div class="brand"><svg viewBox="0 0 44 32" aria-hidden="true"><rect width="44" height="32" rx="8" fill="#007765"/><path stroke="#fff" stroke-width="2.5" fill="none" d="M5 21 H13 V10 H23 V21 H32 V10 H39"/></svg>RT-Thread Studio &nbsp; / &nbsp; MCP</div><div class="mono">@@BUILD_TIME@@</div></header>
+<div class="hero"><div><h1>@@PROJECT@@ 仿真验收</h1><p>RT-Thread @@KERNEL@@ &nbsp; · &nbsp; STM32F407 虚拟板 &nbsp; · &nbsp; QEMU &nbsp; · &nbsp; Debug</p></div><div class="success"><b>✓</b> 队列与 LED 共 @@COUNT@@ 项检查通过</div></div>
+<div class="metrics">
+<div class="kpi"><small>消息队列 · 收到 / 发送</small><strong>@@RECV@@<span> / @@SENT@@</span></strong><small>序号异常 @@GAPS@@ &nbsp; 收发错误 @@ERRORS@@</small></div>
+<div class="kpi"><small>PF9 观察到的翻转</small><strong>@@EDGES@@<span> 次</span></strong><small>定时器间隔 @@HALF@@ tick</small></div>
+<div class="kpi"><small>Flash 占用</small><strong>@@FLASH@@<span> B</span></strong><small>代码与初始化数据</small></div>
+<div class="kpi"><small>静态 RAM 占用</small><strong>@@RAM@@<span> B</span></strong><small>不含动态堆峰值</small></div>
+</div>
+<section class="wave">
+<div class="legend"><div><h2>PF9 电平随内核节拍的变化</h2><p class="sub">电平为 0 时点亮。拖动下方滑块或在曲线上移动鼠标，查看对应采样。</p></div><b>@@N@@ 个采样点 · @@SPAN@@ tick</b></div>
+<svg id="scope" preserveAspectRatio="none" viewBox="0 0 980 171" aria-label="GPIOF 第 9 位相对于内核节拍的阶梯波形" role="img" xmlns="http://www.w3.org/2000/svg">
+@@GRID@@
+<path d="@@WAVE@@" fill="none" stroke="#59e4c6" vector-effect="non-scaling-stroke" stroke-width="2.8" stroke-linejoin="round"/>
+<line id="ruler" x1="60" x2="60" y1="9" y2="135" stroke="#f0b964" stroke-width="1.6" stroke-dasharray="4 4"/>
+<circle id="dot" cx="60" cy="@@Y0@@" r="5" fill="#ffd085" stroke="#102a35" stroke-width="2"/>
+</svg>
+<div class="mobile-axis"><span>@@T0@@</span><span>内核节拍</span><span>@@TEND@@</span></div>
+<div class="row"><span>采样点<output id="idx">1</output></span><span>内核节拍<output id="tick">@@T0@@</output></span><span><i id="bulb"></i>PF9<output id="level">@@P0@@</output></span><span>收到 / 发送<output id="queue">@@Q0@@</output></span><span>累计翻转<output id="flips">@@F0@@</output></span></div>
+<input id="scrub" type="range" min="0" max="@@LAST@@" step="1" value="0" aria-label="选择波形采样点">
+<p class="sub">波形与上方队列测试来自同一固件的不同运行，计数各自从开机起算。阶梯落在首次测到新电平的采样点，实际边沿在相邻两次读取之间。@@MISSED@@</p>
+</section>
+<div class="twins">
+<section class="panel"><h2>编译与链接</h2>
+<div class="between"><span>Studio 构建</span><span class="value">@@BUILD_TEXT@@</span></div>
+<div class="between"><span>应用与板级源码已链接</span><span class="value">@@LINKED@@ / @@SOURCES@@</span></div>
+<div class="between"><span>自动初始化表</span><span class="value">@@INITIALIZERS@@ 项</span></div>
+<div class="between"><span>FinSH 命令表</span><span class="value">@@COMMANDS@@ 项</span></div>
+<p class="sub">登记表显示链接结果。功能是否运行还需核对控制台回读或断点。</p>
+</section>
+<section class="panel"><h2>GPIOF 寄存器回读</h2>
+<div class="between"><span>手动点亮 · ODR</span><span class="value">@@ON@@</span></div>
+<div class="between"><span>手动熄灭 · ODR</span><span class="value">@@OFF@@</span></div>
+<div class="between"><span>输出模式 · MODER</span><span class="value">@@MODE@@</span></div>
+<div class="between"><span>恢复自动后翻转</span><span class="value">@@FLIPS@@ 次</span></div>
+<p class="sub">通过 FinSH 下发控制命令，用 QEMU 监控器独立读取虚拟寄存器。</p>
+</section>
+</div>
+<details><summary>查看固件、源码和采样记录的 SHA-256</summary><p>本轮调试固件 ELF</p><code>@@ELF@@</code><p>构建输入</p><code>@@INPUT@@</code><p>采样数据 CSV</p><code>@@TRACE@@</code><p>队列测试串口记录</p><code>@@QUEUE_LOG@@</code><p>LED 测试串口记录</p><code>@@LED_LOG@@</code></details>
+<footer><div>仅限仿真验证。此固件未核对实体板的引脚、时钟和供电，不能直接用于烧录。</div><button type="button" id="print">打印或保存为 PDF</button></footer>
+</main>
+<script>
+"use strict";
+const data=@@DATA@@, by=id=>document.getElementById(id), slider=by("scrub"),svg=by("scope");
+function show(i){
+ const [tick,pin,sent,received,flips]=data[i],x=60+900*(tick-data[0][0])/(data[data.length-1][0]-data[0][0]);
+ by("ruler").setAttribute("x1",x);by("ruler").setAttribute("x2",x);
+ by("dot").setAttribute("cx",x);by("dot").setAttribute("cy",pin?30:112);
+ by("idx").textContent=(i+1);by("tick").textContent=tick;by("queue").textContent=received+" / "+sent;
+ by("flips").textContent=flips;by("level").textContent=pin?"1 · 灭":"0 · 亮";
+ by("bulb").classList.toggle("on",!pin);slider.value=i;
+}
+function move(e){
+ const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;
+ const x=point.matrixTransform(svg.getScreenCTM().inverse()).x;
+ const tick=data[0][0]+(x-60)/900*(data[data.length-1][0]-data[0][0]);
+ let best=0;
+ for(let i=1;i<data.length;i++){if(Math.abs(data[i][0]-tick)<Math.abs(data[best][0]-tick))best=i;}
+ show(best);
+}
+slider.addEventListener("input",()=>show(Number(slider.value)));svg.addEventListener("pointermove",move);svg.addEventListener("pointerdown",move);
+by("print").onclick=()=>window.print();show(0);
+</script></body></html>

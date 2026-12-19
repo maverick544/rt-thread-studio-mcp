@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="377" viewBox="0 0 1000 377" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">从编译产物到时序证据</title><desc id="desc">检查链接审计和 ELF 摘要，再核对队列检查、LED 检查与独立采样是否指向同一个固件。用 capture=false 导出报告并校验 CSV 的摘要，最后单独验证 K 的节奏。图中通过数取自随仓库提供的样本。</desc>
+<rect x="1" y="1" width="998" height="375" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">怎样确认测试和波形来自同一份固件</text>
+<text x="971" y="48" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">通过数取自仓库样本</text>
+<rect x="27" y="83" width="261" height="215" rx="10" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="157.5" y="123" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle">Studio 编译与链接</text>
+<text x="157.5" y="164" font-size="23" font-weight="700" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">rtthread.elf</text>
+<path d="M49 188L265 188" fill="none" stroke="#A0BAD7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="157.5" y="229" font-size="21" font-weight="600" fill="#112D46" text-anchor="middle">记录固件摘要</text>
+<text x="157.5" y="268" font-size="22" font-weight="600" fill="#1E5083" text-anchor="middle" font-family="Consolas, Menlo, monospace">elf_sha256</text>
+<path d="M288 190H320V113 M320 190V267" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M320 113L350 113" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M341 118L350 113L341 108" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="359" y="83" width="269" height="60" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="379" y="121" font-size="22" font-weight="700" fill="#006E63" text-anchor="start">队列测试</text>
+<text x="608" y="121" font-size="21" font-weight="600" fill="#112D46" text-anchor="end">13 / 13</text>
+<path d="M320 190L350 190" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M341 195L350 190L341 185" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="359" y="160" width="269" height="60" rx="9" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="379" y="198" font-size="22" font-weight="700" fill="#006E63" text-anchor="start">LED 测试</text>
+<text x="608" y="198" font-size="21" font-weight="600" fill="#112D46" text-anchor="end">16 / 16</text>
+<path d="M320 267L350 267" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M341 272L350 267L341 262" fill="none" stroke="#405B70" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="359" y="237" width="269" height="60" rx="9" fill="#FFF2D9" stroke="none" stroke-width="1.5"/>
+<text x="379" y="275" font-size="22" font-weight="700" fill="#90510B" text-anchor="start">独立采样</text>
+<text x="608" y="275" font-size="21" font-weight="600" fill="#112D46" text-anchor="end">239 点</text>
+<path d="M628 113H655V190H628" fill="none" stroke="#006E63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M655 151.5L685 151.5" fill="none" stroke="#006E63" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M676 156.5L685 151.5L676 146.5" fill="none" stroke="#006E63" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M628 267L685 267" fill="none" stroke="#90510B" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M676 272L685 267L676 262" fill="none" stroke="#90510B" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="694" y="83" width="279" height="137" rx="10" fill="#F2F6FA" stroke="none" stroke-width="1.5"/>
+<text x="833.5" y="121" font-size="21" font-weight="700" fill="#006E63" text-anchor="middle">两项测试均通过</text>
+<text x="833.5" y="160" font-size="21" font-weight="600" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">same_binary = true</text>
+<text x="833.5" y="197" font-size="21" font-weight="600" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">all_passed = true</text>
+<rect x="694" y="237" width="279" height="60" rx="10" fill="#FFF2D9" stroke="none" stroke-width="1.5"/>
+<text x="833.5" y="275" font-size="21" font-weight="700" fill="#90510B" text-anchor="middle">复用 CSV 验证节奏</text>
+<text x="29" y="348" font-size="21" font-weight="500" fill="#405B70" text-anchor="start">导出时用</text>
+<text x="137" y="348" font-size="21" font-weight="700" fill="#112D46" text-anchor="start" font-family="Consolas, Menlo, monospace">capture = false</text>
+<text x="348" y="348" font-size="21" font-weight="500" fill="#405B70" text-anchor="start">再比较采样与报告中 scope.csv 的 SHA-256。</text>
+</svg>

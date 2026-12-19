@@ -1,0 +1,129 @@
+{
+  "ok": true,
+  "observations_passed": true,
+  "project": "RTT_MorseBeacon",
+  "simulation_only": true,
+  "fresh_instance": true,
+  "elf_sha256": "d4c12a62d5af6d99e9f5f33505d5614bcfc34ff23b148ea936ad49b0f1367d74",
+  "samples": 239,
+  "csv": "scope.csv",
+  "csv_sha256": "bac55d66bcbdda315d9227798773cc940766b0f5d3c65a2a95c5ccb88e442c77",
+  "first": {
+    "host_ms": 5,
+    "tick": 1213,
+    "pf9": 1,
+    "output_mode": 1,
+    "auto": 1,
+    "flips": 4,
+    "sent": 7,
+    "received": 7,
+    "gaps": 0,
+    "errors": 0
+  },
+  "last": {
+    "host_ms": 11904,
+    "tick": 10417,
+    "pf9": 1,
+    "output_mode": 1,
+    "auto": 1,
+    "flips": 20,
+    "sent": 53,
+    "received": 53,
+    "gaps": 0,
+    "errors": 0
+  },
+  "queue_after": {
+    "sent": 54,
+    "received": 54,
+    "gaps": 0,
+    "errors": 0
+  },
+  "configured_half_period_ticks": 200,
+  "changes_seen": 16,
+  "missed_flip_estimate": 0,
+  "transition_windows": [
+    {
+      "after_tick": 1369,
+      "by_tick": 1408,
+      "pf9": 0
+    },
+    {
+      "after_tick": 1984,
+      "by_tick": 2021,
+      "pf9": 1
+    },
+    {
+      "after_tick": 3373,
+      "by_tick": 3417,
+      "pf9": 0
+    },
+    {
+      "after_tick": 3975,
+      "by_tick": 4016,
+      "pf9": 1
+    },
+    {
+      "after_tick": 4203,
+      "by_tick": 4242,
+      "pf9": 0
+    },
+    {
+      "after_tick": 4394,
+      "by_tick": 4427,
+      "pf9": 1
+    },
+    {
+      "after_tick": 4579,
+      "by_tick": 4618,
+      "pf9": 0
+    },
+    {
+      "after_tick": 5169,
+      "by_tick": 5209,
+      "pf9": 1
+    },
+    {
+      "after_tick": 6598,
+      "by_tick": 6637,
+      "pf9": 0
+    },
+    {
+      "after_tick": 7181,
+      "by_tick": 7215,
+      "pf9": 1
+    },
+    {
+      "after_tick": 7372,
+      "by_tick": 7405,
+      "pf9": 0
+    },
+    {
+      "after_tick": 7566,
+      "by_tick": 7605,
+      "pf9": 1
+    },
+    {
+      "after_tick": 7801,
+      "by_tick": 7840,
+      "pf9": 0
+    },
+    {
+      "after_tick": 8379,
+      "by_tick": 8423,
+      "pf9": 1
+    },
+    {
+      "after_tick": 9784,
+      "by_tick": 9822,
+      "pf9": 0
+    }
+  ],
+  "checks": {
+    "clock_moves": true,
+    "configured": true,
+    "queue_advances": true,
+    "queue_ok": true,
+    "edges_observed": true
+  },
+  "note": "独立虚拟板。电平与变量逐项读取，时间区间按 guest tick 估算。采样可能错过短脉冲，无法代替真实示波器。"
+}

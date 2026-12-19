@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="336" viewBox="0 0 1000 336" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<title id="title">如何用两份 SHA-256 核对一次源码编辑</title><desc id="desc">第一次读取取得磁盘摘要 A。预览和保存都使用 A 作为 expected_sha256。预览的 sha256 是拟写入摘要 B。保存后复读必须得到 B。任何提交前版本变化都需要重新读取。</desc>
+<rect x="1" y="1" width="998" height="334" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+<rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63" stroke="none" stroke-width="1.5"/>
+<text x="48" y="48" font-size="28" font-weight="700" fill="#112D46" text-anchor="start">预览和写入都用旧摘要 A</text>
+<text x="971" y="48" font-size="20" font-weight="500" fill="#405B70" text-anchor="end">每次只替换一处原文</text>
+<rect x="27" y="79" width="208" height="134" rx="10" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="131" y="116" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle">读取磁盘</text>
+<text x="131" y="154" font-size="20" font-weight="600" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">sha256 = A</text>
+<text x="131" y="190" font-size="20" font-weight="400" fill="#405B70" text-anchor="middle">保留准确原文</text>
+<path d="M244 146L264 146" fill="none" stroke="#405B70" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M255 151L264 146L255 141" fill="none" stroke="#405B70" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="273" y="79" width="208" height="134" rx="10" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="377" y="116" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle">预览差异</text>
+<text x="377" y="154" font-size="20" font-weight="600" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">apply = false</text>
+<text x="377" y="190" font-size="20" font-weight="400" fill="#405B70" text-anchor="middle">预期新摘要 B</text>
+<path d="M490 146L510 146" fill="none" stroke="#405B70" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M501 151L510 146L501 141" fill="none" stroke="#405B70" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="519" y="79" width="208" height="134" rx="10" fill="#E9F1FC" stroke="none" stroke-width="1.5"/>
+<text x="623" y="116" font-size="23" font-weight="700" fill="#1E5083" text-anchor="middle">确认后保存</text>
+<text x="623" y="154" font-size="20" font-weight="600" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">apply = true</text>
+<text x="623" y="190" font-size="20" font-weight="400" fill="#405B70" text-anchor="middle">保存的摘要为 B</text>
+<path d="M736 146L756 146" fill="none" stroke="#405B70" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M747 151L756 146L747 141" fill="none" stroke="#405B70" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="765" y="79" width="208" height="134" rx="10" fill="#E5F5EF" stroke="none" stroke-width="1.5"/>
+<text x="869" y="116" font-size="23" font-weight="700" fill="#006E63" text-anchor="middle">复读同一路径</text>
+<text x="869" y="154" font-size="20" font-weight="600" fill="#112D46" text-anchor="middle" font-family="Consolas, Menlo, monospace">sha256 = B</text>
+<text x="869" y="190" font-size="20" font-weight="400" fill="#405B70" text-anchor="middle">再编译这份源码</text>
+<path d="M377 216V238H623V216" fill="none" stroke="#90510B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M500 238L500 259" fill="none" stroke="#90510B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="26" y="259" width="948" height="54" rx="10" fill="#FFF2D9" stroke="none" stroke-width="1.5"/>
+<text x="49" y="294" font-size="21" font-weight="700" fill="#90510B" text-anchor="start" font-family="Consolas, Menlo, monospace">expected_sha256 = A</text>
+<text x="326" y="294" font-size="21" font-weight="500" fill="#112D46" text-anchor="start">如果磁盘版本已变，停止保存，重新读取并预览。</text>
+</svg>

@@ -1,0 +1,5 @@
+{
+  "make": "IDE/platform/env_released/env-new/tools/BuildTools/2.12-20190422-1053/bin/make.exe",
+  "gcc": "IDE/repo/Extract/ToolChain_Support_Packages/ARM/GNU_Tools_for_ARM_Embedded_Processors/5.4.1/bin/arm-none-eabi-gcc.exe",
+  "qemu": "IDE/repo/Extract/Debugger_Support_Packages/RealThread/QEMU/4.2.0.4/qemu-system-arm.exe"
+}

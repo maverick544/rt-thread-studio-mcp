@@ -1,0 +1,68 @@
+{
+  "project": "RTT_MorseBeacon",
+  "simulation_only": true,
+  "target": "STM32F407 ATK Explorer (QEMU)",
+  "rtthread": "5.2.1",
+  "studio": "2.3.1",
+  "tick_hz": 1000,
+  "driver_sha256": "4de203e9c6c1cb4a5466d2a970714313b7fce5a97519817d802bcb743ea530bf",
+  "elf_sha256": "d4c12a62d5af6d99e9f5f33505d5614bcfc34ff23b148ea936ad49b0f1367d74",
+  "csv_sha256": "bac55d66bcbdda315d9227798773cc940766b0f5d3c65a2a95c5ccb88e442c77",
+  "build": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "usage": {
+    "flash_bytes": 31164,
+    "ram_bytes": 3760,
+    "text_bytes": 30772,
+    "data_bytes": 392,
+    "bss_bytes": 3368
+  },
+  "tests": {
+    "queue": {
+      "passed": 13,
+      "total": 13
+    },
+    "led": {
+      "passed": 16,
+      "total": 16
+    }
+  },
+  "queue_sample": {
+    "sent": 102,
+    "received": 102,
+    "gaps": 0,
+    "errors": 0
+  },
+  "capture": {
+    "samples": 239,
+    "span_ticks": 9204,
+    "edge_count": 16,
+    "max_sample_gap": 50,
+    "pattern_ticks": [
+      600,
+      200,
+      200,
+      200,
+      600,
+      1400
+    ],
+    "complete_cycles": 2,
+    "periods": [
+      {
+        "edge": 2,
+        "min": 3181,
+        "max": 3264,
+        "mid": 3222.5
+      },
+      {
+        "edge": 8,
+        "min": 3147,
+        "max": 3224,
+        "mid": 3185.5
+      }
+    ],
+    "alignment_slack_ticks": 0
+  }
+}

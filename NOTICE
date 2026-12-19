@@ -1,0 +1,20 @@
+RT-Thread Studio MCP
+
+Independent community integration. It is not an official release of RT-Thread
+Studio and is not affiliated with or endorsed by the upstream projects.
+
+This distribution contains a selected subset of RT-Thread v5.2.1:
+https://github.com/RT-Thread/rt-thread/tree/v5.2.1
+
+The kernel, FinSH sources and ARM Cortex-M4 port in
+MCP/templates/queue-5.2.1/rt-thread/ retain their upstream copyright
+attributions and Apache-2.0 license. See that directory's LICENSE file.
+The teaching template selects components for a minimal QEMU target. Its
+board/link.lds is adapted from the stm32f407-atk-explorer BSP for this
+simulation. The original linker script attributions have been retained.
+
+The project-specific virtual board adapter, demonstration applications,
+integration tools, documentation and examples are provided under the Apache
+License, Version 2.0. This repository does not redistribute RT-Thread Studio,
+its installed plugins, compiler toolchains, GDB, QEMU or their binaries.
+The product names belong to their respective owners.
