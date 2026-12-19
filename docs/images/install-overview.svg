@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="398" viewBox="0 0 1000 398" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Microsoft YaHei UI, Noto Sans SC, PingFang SC, Arial, sans-serif">
+  <title id="title">RT-Thread Studio MCP 快速安装</title>
+  <desc id="desc">适用于已安装 RT-Thread Studio 2.3.1 的 Windows x64 电脑。下载 ZIP 安装包，全部解压后双击 install.cmd。选择要接入的客户端，核对 IDE 路径并点击安装。看到工具发现成功后，重启客户端，在新会话中输入“请用 rtthread_studio 检查环境并列出工程”。</desc>
+  <rect x="1" y="1" width="998" height="396" rx="15" fill="#FFFFFF" stroke="#CAD9E3" stroke-width="2"/>
+  <rect x="26" y="23" width="7" height="31" rx="3" fill="#006E63"/>
+  <text x="48" y="48" font-size="28" font-weight="700" fill="#112D46">RT-Thread Studio MCP 快速安装</text>
+  <text x="972" y="47" text-anchor="end" font-size="20" font-weight="500" fill="#405B70">Windows x64  ·  已安装 RT-Thread Studio 2.3.1</text>
+
+  <rect x="26" y="79" width="282" height="203" rx="10" fill="#E9F1FC"/>
+  <rect x="359" y="79" width="282" height="203" rx="10" fill="#E9F1FC"/>
+  <rect x="692" y="79" width="282" height="203" rx="10" fill="#E5F5EF"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3">
+    <path d="M320 181H346M337 174L346 181L337 188 M653 181H679M670 174L679 181L670 188" stroke="#405B70"/>
+    <path d="M167 98V128M156 117L167 128L178 117 M145 126V138Q145 142 149 142H185Q189 142 189 138V126" stroke="#1E5083"/>
+    <path d="M480 106H489M501 106H520M480 120H505M517 120H520M480 134H486M498 134H520" stroke="#1E5083"/>
+    <g stroke="#1E5083">
+      <circle cx="495" cy="106" r="5.5"/>
+      <circle cx="511" cy="120" r="5.5"/>
+      <circle cx="492" cy="134" r="5.5"/>
+    </g>
+    <path d="M853 113A21 21 0 1 0 854 128M853 101V113H841" stroke="#006E63"/>
+    <path d="M823 121L830 128L843 115" stroke="#006E63"/>
+  </g>
+
+  <text x="167" y="184" text-anchor="middle" font-size="25" font-weight="700" fill="#1E5083">1　下载安装包</text>
+  <text x="500" y="184" text-anchor="middle" font-size="25" font-weight="700" fill="#1E5083">2　选择客户端</text>
+  <text x="833" y="184" text-anchor="middle" font-size="25" font-weight="700" fill="#006E63">3　检查安装结果</text>
+  <text x="167" y="222" text-anchor="middle" font-size="22" fill="#112D46">将 ZIP 全部解压</text>
+  <text x="167" y="256" text-anchor="middle" font-size="22" fill="#112D46">双击 install.cmd</text>
+  <text x="500" y="222" text-anchor="middle" font-size="22" fill="#112D46">核对 Studio 的 IDE 路径</text>
+  <text x="500" y="256" text-anchor="middle" font-size="22" fill="#112D46">点击「安装」</text>
+  <text x="833" y="222" text-anchor="middle" font-size="22" fill="#112D46">看到工具发现成功后</text>
+  <text x="833" y="256" text-anchor="middle" font-size="22" fill="#112D46">重启客户端，新建会话</text>
+  <rect x="26" y="305" width="948" height="68" rx="10" fill="#F2F6FA"/>
+  <text x="49" y="348" font-size="22" font-weight="700" fill="#006E63">在新会话中输入</text>
+  <path d="M229 320V358" stroke="#B4C9D5" stroke-width="2"/>
+  <text x="601" y="348" text-anchor="middle" font-size="25" font-weight="700" fill="#112D46">请用 rtthread_studio 检查环境并列出工程</text>
+</svg>

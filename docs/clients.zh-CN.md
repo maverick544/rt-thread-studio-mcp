@@ -1,6 +1,6 @@
 # 在其他智能体中使用 RT-Thread Studio MCP
 
-如果只想用智能体阅读和修改工程，先按[安装说明](../README.md)配好本地服务器，再挑下面一种接入方式。只有验证 JavaScript 或 DeepSeek 连接器时需要 Node.js。所有实际构建都在已安装 Studio 的 Windows 主机上进行。
+Windows 用户可按[一键安装说明](install.zh-CN.md)勾选自己的客户端，自动接入本地服务和 Skill。手动维护配置或测试连接器时，再按本文选择对应的方法。只有验证 JavaScript 或 DeepSeek 连接器时需要 Node.js。所有实际构建都在已安装 Studio 的 Windows 主机上进行。
 
 ## 哪些环节做过实测
 
@@ -12,6 +12,8 @@
 | OpenAI Agents SDK `0.28.0` 与 Python MCP 客户端 `2.4.0` | `MCPServerStdio` 列出 33 个工具，读取工程、分页和 29 项结果 | 本地客户端测试，未运行模型回合 |
 | Codex | 用户级 Skill 和 MCP 在新会话可识别，能读取源码和验收记录 | 换机后要重新配置实际路径 |
 | Claude Code `2.1.240` | 临时配置中通过 stdio 连接检查，状态为 `Connected` | 未执行模型回合 |
+| GitHub Copilot CLI `1.0.129` | 一键安装后 `mcp get` 识别用户级服务，`skill list` 识别个人技能 | 未执行模型回合或 VS Code 新版对话 |
+| Cursor | 在临时用户目录检查 JSONC 合并、Skill 路径、重复安装和撤销 | 未在桌面窗口运行模型 |
 | VS Code `1.149.0` | 隔离的用户数据目录接受服务定义，核对了可执行文件路径和参数 | 未在 Copilot 对话中运行工具 |
 
 下面用到的 `RTT_Beacon` 是[手册第 3 节](guide.zh-CN.md)创建的示例。如果尚未创建它，可以直接使用第 2 节的 `--create` 路线建立不同的 N 信标。
@@ -23,12 +25,14 @@
 ```powershell
 python -I -B .\MCP\client_config.py codex
 python -I -B .\MCP\client_config.py claude
+python -I -B .\MCP\client_config.py cursor
+python -I -B .\MCP\client_config.py copilot
 python -I -B .\MCP\client_config.py vscode
 python -I -B .\MCP\client_config.py deepseek
 ```
 
 - [Codex](https://developers.openai.com/codex/mcp/) 使用 TOML 的 `mcp_servers.rtthread_studio`。同名项已有时先检查原路径。启动和长任务超时单位为秒。
-- [Claude Code](https://code.claude.com/docs/en/mcp) 的 JSON 外层是 `mcpServers`，而 [VS Code](https://code.visualstudio.com/docs/agent-customization/mcp-servers) 使用 `servers`。按各自宿主的说明合并单个条目，保留已有服务。
+- [Claude Code](https://code.claude.com/docs/en/mcp)、[Cursor](https://cursor.com/docs/context/mcp) 和 [Copilot](https://code.visualstudio.com/docs/agents/reference/mcp-configuration) 的 JSON 外层是 `mcpServers`。[VS Code Local](https://code.visualstudio.com/docs/agent-customization/mcp-servers) 使用 `servers`。按各自宿主的说明合并单个条目，保留已有服务。
 - [DeepSeek Harness](https://deepseek-harness.github.io/deepseek-harness/guide/mcp-memory) 的输出是 `McpClientHost` 接受的单个 stdio 配置对象。下方示例直接在内存中使用它。它不包含桌面端 profile、登录信息或插件安装步骤。启动超时为 45,000 ms，单次调用超时为 300,000 ms。
 - 若服务另装在其他位置，生成时加 `--home` 和受信任的 MCP 目录绝对路径。只指定含 `server.py` 与 `.venv\Scripts\python.exe` 的本地目录。
 - 宿主只有命令执行能力时，使用 [Python 调用器](../skills/rt-thread-studio/references/bridge.md)。将整个技能目录复制到宿主支持的技能位置。服务注册和 Skill 加载需要分别完成。

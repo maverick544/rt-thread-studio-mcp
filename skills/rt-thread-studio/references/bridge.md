@@ -4,7 +4,9 @@
 
 ## 接入方式
 
-若使用仓库副本，先完成仓库根目录 README.md 的安装步骤。将 `RTTHREAD_MCP_HOME` 设成已配置且可信的 `MCP` 绝对路径。例如先在仓库根目录运行 `$env:RTTHREAD_MCP_HOME = (Resolve-Path .\MCP).Path`，随后切换到 `skills\rt-thread-studio`。安装在其他客户端技能目录时也应显式指向同一个服务。
+通过一键安装器部署的 Skill 已记录本机服务和 Python 路径，见根目录的 `SKILL.md`。这份副本优先使用安装时的服务路径，忽略已有的 `RTTHREAD_MCP_HOME`。需要切换到其他可信服务时请显式指定 `--home`。
+
+若手动使用仓库副本，先完成仓库根目录 README.md 的安装步骤。将 `RTTHREAD_MCP_HOME` 设成已配置且可信的 `MCP` 绝对路径。例如先在仓库根目录运行 `$env:RTTHREAD_MCP_HOME = (Resolve-Path .\MCP).Path`，随后切换到 `skills\rt-thread-studio`。安装在其他客户端技能目录时也应显式指向同一个服务。
 
 原生 MCP 客户端可为 `rtthread_studio` 指定 stdio 入口。下例假定仓库根目录在 `D:\RT-ThreadStudio`。请按实际位置和宿主配置格式填写。用户未要求时无需写入宿主配置。
 
@@ -16,7 +18,7 @@
 }
 ```
 
-没有原生 MCP 接口时，外层使用 Python 3.9 或更新版本，调用器只依赖标准库。内层仍使用服务目录的 Python 环境。默认目录为 `D:\RT-ThreadStudio\MCP`。安装位置有变化时设置 `RTTHREAD_MCP_HOME` 或把 `--home <MCP目录>` 放在子命令前。指定的目录包含将要运行的代码，先确认来源。服务端工具路径、依赖与模板需要独立安装。不可把传入的外部工程路径当做 MCP 目录。
+没有原生 MCP 接口时，外层使用 Python 3.9 或更新版本，调用器只依赖标准库。内层仍使用服务目录的 Python 环境。手动复制的原始版本默认目录为 `D:\RT-ThreadStudio\MCP`。安装位置有变化时设置 `RTTHREAD_MCP_HOME` 或把 `--home <MCP目录>` 放在子命令前。指定的目录包含将要运行的代码，先确认来源。服务端工具路径、依赖与模板需要独立安装。不可把传入的外部工程路径当做 MCP 目录。
 
 ## 从技能根目录试用
 

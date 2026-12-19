@@ -6,9 +6,25 @@ Local stdio MCP server for RT-Thread Studio on Windows. Replay the recorded trac
 
 [图文使用说明](docs/guide.zh-CN.md) · [打印版 PDF](docs/guide.zh-CN.pdf) · [离线网页源码](docs/guide.zh-CN.html) · [工具与接口](docs/tools.zh-CN.md) · [验收记录](docs/verification.zh-CN.md) · [DeepSeek 与其他客户端](docs/clients.zh-CN.md) · [Skill 入口](skills/rt-thread-studio/SKILL.md)
 
+## Windows 一键安装 MCP 和 Skill
+
+**[下载 GitHub ZIP](https://github.com/maverick544/rt-thread-studio-mcp/archive/refs/heads/main.zip)**　·　[安装、检查和撤销](docs/install.zh-CN.md)　·　[查看启动脚本](install.cmd)
+
+适用于已安装 RT-Thread Studio 和配套工具链的 Windows x64 主机。实测 Studio 2.3.1。首次启动需联网，无需预装 Git、Python、uv 或 Node.js。
+
+1. **全部解压**，在解压后的仓库根目录双击 `install.cmd`。
+2. 退出需要配置的客户端，在中文向导中勾选它们。核对 Studio 和服务目录，点击 **安装**。服务目录用本地英文路径，避免旧版编译器找不到头文件。
+3. 看到工具发现成功后，重启客户端，在新对话粘贴下面的口令。第一次使用时按客户端提示核对本地命令并授权。
+
+> 请用 rtthread_studio 检查环境并列出工程。只调用 studio_status 和 studio_projects，不创建工程，不启动 IDE。
+
+向导支持 Codex、Claude Code、Cursor、VS Code 的 Copilot 与 Local 模式，以及 DeepSeek Harness 桌面配置。其他支持本地 stdio 的智能体可选 **通用导出** 后手动导入。安装器先做本地自检，再合并所选配置。原有同名项指向别处时会提示冲突。
+
+安装完成后可移走下载包和解压目录。保留服务目录与工具目录。再次双击**服务目录**里的 `install.cmd` 可以检查、增加客户端或撤销最近一次接入。已完成一键安装可跳过手动配置，直接看[新建仿真工程](docs/install.zh-CN.md#新建仿真工程)。
+
 ![PF9 低电平点亮，三个脉冲长短长。图中标出一次完整的 K 和各边沿的采样区间。](docs/images/05-pf9-scope.svg)
 
-## 先用一条命令验证示例
+## 不安装也能离线验证示例
 
 在仓库根目录运行。只需 Python 3.9 或更新版本，无需 Studio、实体硬件或网络连接。
 
@@ -18,7 +34,7 @@ python -I -B examples/morse-beacon/demo.py --min-cycles 2
 
 预期得到 `mode: offline`、239 个采样点、16 次翻转、2 个完整周期。数据来自一次独立的 QEMU 仿真。脚本用记录的固件摘要和原始 CSV 核验波形。若要实际编译，请继续下面的步骤。
 
-## 在 Windows 上新建并仿真
+## 手动安装并仿真
 
 测试环境使用 RT-Thread Studio 2.3.1、Windows x64、CPython 3.13 和 uv。Studio 须单独安装，包括它的 CDT、JRE、ARM GCC 5.4.1、Make 和 RealThread QEMU 4.2.0.4 支持包。相对路径见 [tools.json](MCP/tools.json)。仓库不分发 IDE、编译器或 QEMU。建议用较短的本地英文工作路径，避免旧工具链的路径限制。
 

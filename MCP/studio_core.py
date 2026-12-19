@@ -11,7 +11,7 @@ import re
 import struct
 import subprocess as sp
 import time
-import winreg
+from studio_installation import registered_studios
 import threading
 import xml.etree.ElementTree as ET
 
@@ -102,25 +102,7 @@ def workspace_busy(ws: Path) -> bool:
         return True
 
 def registered_version():
-    for scope in (winreg.HKEY_LOCAL_MACHINE,winreg.HKEY_CURRENT_USER):
-        for view in [winreg.KEY_WOW64_32KEY, winreg.KEY_WOW64_64KEY]:
-            try:
-                base=winreg.OpenKey(scope,r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall",0,winreg.KEY_READ|view)
-            except OSError:
-                continue
-            with base:
-                for i in range(winreg.QueryInfoKey(base)[0]):
-                    try:
-                        with winreg.OpenKey(base,winreg.EnumKey(base,i)) as rec:
-                            title=winreg.QueryValueEx(rec,"DisplayName")[0]
-                            if not re.match(r"RT[- ]?Thread\s*Studio",title,re.I):
-                                continue
-                            loc=winreg.QueryValueEx(rec,"InstallLocation")[0]
-                            if Path(loc.strip('"')).resolve()==IDE:
-                                return str(winreg.QueryValueEx(rec,"DisplayVersion")[0])
-                    except OSError:
-                        continue
-    return None
+    return registered_studios().get(IDE)
 
 def tool_paths():
     spec = json.loads((HERE/"tools.json").read_text(encoding="utf-8-sig"))

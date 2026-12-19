@@ -5,13 +5,13 @@ from pathlib import Path
 import sys
 
 
-def render(host, home):
+def render(host, home, *, planned=False):
     if not home.is_absolute():
         raise ValueError('Use an absolute, trusted MCP directory.')
-    home = home.resolve(strict=True)
+    home = home.resolve(strict=not planned)
     python = home / '.venv' / 'Scripts' / 'python.exe'
     server = home / 'server.py'
-    if not (python.is_file() and server.is_file()):
+    if not planned and not (python.is_file() and server.is_file()):
         raise ValueError('Expected server.py and .venv/Scripts/python.exe under the MCP directory.')
     args = ['-I', '-B', str(server)]
     if host == 'codex':
@@ -29,14 +29,16 @@ def render(host, home):
                   'command': str(python), 'args': args, 'cwd': str(home),
                   'startupTimeoutMs': 45000, 'toolCallTimeoutMs': 300000}
         return json.dumps(config, indent=2, ensure_ascii=False)
-    keys = {'claude': 'mcpServers', 'vscode': 'servers'}
+    keys = {'claude': 'mcpServers', 'cursor': 'mcpServers', 'copilot': 'mcpServers', 'vscode': 'servers'}
     launch = {'type': 'stdio', 'command': str(python), 'args': args}
+    if host == 'copilot':
+        launch['tools'] = ['*']
     return json.dumps({keys[host]: {'rtthread_studio': launch}}, indent=2, ensure_ascii=False)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('host', choices=['codex', 'claude', 'vscode', 'deepseek'])
+    parser.add_argument('host', choices=['codex', 'claude', 'cursor', 'copilot', 'vscode', 'deepseek'])
     parser.add_argument('--home', type=Path, default=Path(__file__).resolve().parent,
                         help='absolute folder containing this server and its virtual environment')
     opts = parser.parse_args()

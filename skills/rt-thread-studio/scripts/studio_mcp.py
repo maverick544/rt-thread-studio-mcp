@@ -14,6 +14,7 @@ import sys
 import threading
 
 VERSION = "2025-11-25"
+BOUND_HOME = None  # The installer fills this in the per-client copy only.
 DEFAULT = r"D:\RT-ThreadStudio\MCP"
 LIMIT = 2 * 1024 * 1024
 
@@ -40,8 +41,8 @@ class Parser(argparse.ArgumentParser):
 
 def options(argv):
     parser = Parser(description=__doc__)
-    parser.add_argument("--home", action=Once, default=os.getenv("RTTHREAD_MCP_HOME", DEFAULT),
-                        help="trusted MCP folder (RTTHREAD_MCP_HOME or D:\\RT-ThreadStudio\\MCP)")
+    parser.add_argument("--home", action=Once, default=BOUND_HOME or os.getenv("RTTHREAD_MCP_HOME", DEFAULT),
+                        help=f"trusted MCP folder (default: {BOUND_HOME or 'RTTHREAD_MCP_HOME or ' + DEFAULT})")
     parser.add_argument("--timeout", action=Once, type=int, default=300, help="server deadline in seconds, 1-900 (default 300)")
     sub = parser.add_subparsers(dest="operation", required=True)
     sub.add_parser("list", help="show tool names")
