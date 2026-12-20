@@ -15,13 +15,13 @@
 
 ### 从哪一节开始
 
-先用第 2 节确认连接。手里有板子，看第 3～9 节。已有工程看第 10 节。想先试仿真，看第 11～17 节。只想用仓库样本验证波形，也可以直接从第 11 节开始。
+先用第 2 节确认连接。手里有板子，看第 3～9 节。已有工程看第 10 节。先试仿真，看第 11～17 节。需要体检、恢复和赛前检查，看第 22～28 节。
 
 ## 2. 用第一句话确认连接
 
 > 用 rtthread_studio 读取 studio_status 和 studio_projects。列出 Studio 版本、工具状态、工程总目录和现有工程名称。只查状态，不改文件，不启动 IDE，也不连接板子。
 
-检查智能体是否真的调用了这两个工具。返回中的 `studio_version` 是 Studio 版本，`tools` 显示构建工具的状态，`projects_root` 是服务读写工程的目录。新安装时 `projects` 可为空。`ready.studio` 表示基础环境就绪，`ready.arm_build` 和 `ready.qemu` 分别判断能否构建或仿真。
+检查智能体是否真的调用了这两个工具。返回中的 `studio_version` 是 Studio 版本，`tools` 显示构建工具的状态，`projects_root` 是服务读写工程的目录。新安装时 `projects` 可为空。`ready.studio` 表示基础环境就绪，`ready.arm_build` 核对编译工具文件与路径，`ready.qemu` 还会核对仿真器。实际体检见第 22 节。
 
 ### 选对客户端入口
 
@@ -153,7 +153,7 @@ $preview = $boardReq | ConvertTo-Json -Depth 8 |
 $preview.result | ConvertTo-Json -Depth 10
 ```
 
-检查 `can_apply`、`environment.blocked`、`board_plan.pins` 及工程路径。需要串口时先核对接线，把 `settings` 改为 `@{uart_tx='PA9'; uart_rx='PA10'; baud=115200}`，再预览。默认配置的日志只写入 RAM。
+检查顶层 `can_apply`、`blocked` 和 `workspace_busy`，再看工程路径与 `board_plan.pins`。若板级计划为空，先核对板型。默认日志只写入 RAM。要启用串口，核对接线后用第 5 节的串口参数重新预览。
 
 ### 确认后应用一次
 
@@ -173,7 +173,7 @@ $boardRun | ConvertTo-Json -Depth 12
 
 也可拆开执行。`studio_create_board` 使用 `name`、`chip`、`board` 和 `settings` 仅建项目。先预览，确认后用**该工具本次返回的** `plan_sha256` 填入 `expected_sha256`，再加 `apply=true`。随后调用 `studio_build`，传 `project="Board_Lab"`、`configuration="Debug"`、`rebuild=false`。
 
-超时或失败后先查 `stage`、工程列表和构建日志。新工程已经存在时保留原件，按第 18 节排错，不再提交创建请求。
+超时或失败时用 `studio_sdk_job(name="Board_Lab")` 查建项阶段，并核对工程列表和构建日志。新工程已经存在时保留原件，按第 18 节排错，不再提交创建请求。
 
 ## 7. 核对固件、内存和标准版依据
 
@@ -261,7 +261,7 @@ foreach ($t in 'studio_inspect_project','studio_firmware','studio_evidence') {
 
 用 `studio_inspect_project` 核对配置名、头文件和链接脚本。用 `studio_pinout` 查看已保存的宏、串口与已有的 `.ioc` 分配。条件编译、引脚重映射和实际接线仍需单独核实。
 
-若是 Keil MDK 工程，先用 `studio_mdk_check` 查 `.uvprojx` 的目标、外部引用和构建命令。它只做路径检查。实际导入或同步请先备份，再用 Studio 的 MDK 向导核对目标和同步方向。仅编译可信工程，项目构建步骤可能运行自带命令。
+纯 Keil MDK 目录可能不会列在 Studio 工程中。可直接将 `Projects` 下的目录名传给 `studio_mdk_check`，检查 `.uvprojx` 的目标、外部引用与构建命令。导入或同步前先备份，在 Studio 的 MDK 向导核对方向。只编译可信工程。
 
 ## 11. 离线读一段摩尔斯信号
 
@@ -308,7 +308,7 @@ $P = 'RTT_Beacon'
 & $py -I -B $demo --create $P
 ```
 
-检查 `mode="preview"`、`applied=false` 和 `path`。目标应为服务目录下的 `Projects\RTT_Beacon`。如果已有同名工程，请查清内容后换一个新名字。
+确认 `applied=false`、`qemu_ready=true`、工作区空闲且目标为 `Projects\RTT_Beacon`。重名请换名。缺少模拟器时，按第 4 节预览 `chip=STM32F407ZG`、`target=qemu`、`with_sdk=false`，板名留空。
 
 ### 第二步，确认后运行一次
 
@@ -590,3 +590,131 @@ $cli = '.\skills\rt-thread-studio\scripts\studio_mcp.py'
 F103 目前支持建项和构建，不使用第 8 节的下载流程。串口观察仍需已在板上运行且启用串口的固件。更多参数见[逐工具索引](tools.zh-CN.md)。
 
 换电脑、安排离线演示或准备首次上板时，请看[换机、排障与首板验收附录](field-guide.zh-CN.md)。其中有可复制的硬件资料单、引脚冲突示例和现场验收表。
+
+## 22. 深入检查编译环境
+
+第一次接触新电脑，或者遇到“版本能查到却编译失败”，可以先让智能体用一个临时 C 程序试跑工具链。用真实的芯片订货号替换示例。
+
+> 用 studio_preflight 检查 STM32F407ZGT6，板名 custom-f407zg。做深度体检，把编译、汇编、链接三步分开报告。不要新建我的工程，不要安装支持包，也不接设备。
+
+![F407 自检三阶段均通过，临时样例生成 68,276 字节 ELF。](images/09-toolchain-check.svg)
+
+### 直接调用 MCP
+
+```json
+{
+  "chip": "STM32F407ZGT6", "board": "custom-f407zg",
+  "target": "hardware", "deep": true
+}
+```
+
+不带 `deep` 时只读文件和路径。`verified=true` 表示最小程序三步通过，`ready` 还取决于所选环境是否齐全。图中 ELF 文件大小包含调试等内容，项目的 Flash 占用另查第 26 节。
+
+| 看到的提示 | 下一步 |
+| --- | --- |
+| `candidates` | 例如输入 F103C8T6，先确认建议的完整型号，再以 STM32F103C8T6 重试。 |
+| `toolchain.missing` 或 `mismatched` | 查缺少的程序、头文件或目标库。通过已绑定的 SDK 管理器修复，再做体检。 |
+| `path_diagnostics` | 旧 GCC 查找子程序时会展开相对路径。先检查实际工具路径，优先选择简短的英文安装目录。 |
+| `stage` 指向某一步 | 展开 `steps`，记录首个失败阶段和建议。通过后再构建自己的工程。 |
+
+已支持的 F407ZG 实板可加 `with_probe=true` 核验本地程序及依赖。程序与库全部匹配时，旧目录内的已验证 2.11.0 也可以复用。此操作没有连接 ST-LINK。
+
+## 23. 后台下载与断线恢复
+
+大包可在后台下载。**请保持发起任务的客户端连接。** 部分 Windows 客户端关闭会话时会一并结束下载。新对话可查原任务。下例使用 F103ZE 的 WARSHIPV3 板级包。
+
+> 用 studio_sdk_job 预览 STM32F103ZET6 和 STM32F103-ATK-WARSHIPV3 的后台缓存任务。先列出下载源、文件大小和缓存目录，只做预览。
+
+```json
+{
+  "action": "start", "chip": "STM32F103ZET6",
+  "board": "STM32F103-ATK-WARSHIPV3", "with_sdk": true
+}
+```
+
+![实测时 GCC 和芯片包均已缓存，只需下载 12,624,289 字节的板级包。](images/10-cache-state.svg)
+
+图中已有 GCC 和芯片包。无阻断且 `changes` 为空时，直接预览离线安装。需要下载时，确认后在原参数中加 `apply=true`，用本次 `plan_sha256` 填入 `expected_sha256`。任务启动后保存 `job_id`。
+
+| 需要做什么 | 对智能体说 |
+| --- | --- |
+| 查进度 | 用 status 查询 job_id，列出芯片、当前包、已收字节和已核验包。retrying 表示短暂中断后自动重试，每包最多尝试 3 次。 |
+| 取消 | 先用 cancel 和 job_id 预览，确认后用取消预览的新摘要提交。等任务结束，保留完整缓存。 |
+| 断网后继续 | 核对 active。任务已停止就重新预览 start，按新摘要确认。支持分段时续传，返回整包时从头下载。 |
+| 查建项进度 | 只传 name，例如 Board_Lab。若 project_exists 为真，复核已有工程，避免重复创建。 |
+
+`successful=true` 表示本次任务完成。缓存完成后，使用相同目标重新预览 `studio_environment`，带上 `offline=true` 和 `action="install"`。安装需另行确认。后台缓存不安装 SDK、不建项、不烧录。
+
+## 24. 改动多个文件前留快照
+
+先在 Studio 保存工程。以下示例修改了一个仿真工程的两个应用文件。`Recovery_Lab` 是示例名，请换成自己的工程。
+
+> 给 Recovery_Lab 预览多文件快照，列出范围和排除项。保存后告诉我 snapshot_id。这个步骤只保存快照，先别改代码。
+
+![恢复前的真实对比。led_pf9.c 和 main.c 都有修改，确认后另存当前版本并恢复所选文件。](images/11-project-snapshot.svg)
+
+### 从创建到恢复
+
+1. `studio_snapshot` 传 `project` 和 `action="create"`。先看 `scope` 和文件清单。确认后原参数加 `apply=true` 和本次计划摘要 `expected_sha256`。
+2. 用 `list` 找到快照，传 `diff` 和完整的 `snapshot_id`。`before` 是当前磁盘，`after` 是恢复目标。带 `-` 的日志行会被移除。`more=true` 时按 `offset` 翻页。
+3. 用 `action="restore"` 和同一快照 ID 重新预览。分页只影响显示，恢复覆盖全部差异。确认后按恢复计划摘要提交。文件又被编辑时重新预览。
+4. 有实际改动时保存 `before_snapshot_id`。想撤销就用它重新对比、预览和确认。刚补回的文件不会自动删除。登记不符时暂停实板操作。
+
+恢复后复查差异，刷新编辑器并重建。核对构建输入 `input_sha256`、静态用量和本次 ELF 记录。编译时间可能写入固件，两次构建的 ELF 摘要允许不同。
+
+### 哪些内容能找回来
+
+范围以 `scope` 为准，主要是允许编辑的应用、板级源文件及非自动生成的配置。单文件上限 192 KiB，合计最多 512 个文件、8 MiB。新加的文件会保留，缺失文件要求父目录仍在。IDE 元数据、固件和登记记录不随快照恢复。整目录迁移另做完整备份。
+
+## 25. 看懂失败记录和修复建议
+
+先看 `last_attempt.status` 判断编译是否启动。下例在测试副本中故意引用缺失的头文件，验证定位和恢复流程。
+
+> 对 Recovery_Lab 调用 studio_diagnostics。给出最近一次尝试、上次成功、当前产物是否有效、首个错误的文件和行号。先说怎么修，暂时不动源码。
+
+![测试副本中 main.c 第 5 行缺少头文件，MCP 返回 missing_header 与排查建议。](images/12-build-diagnostics.svg)
+
+| 关键结果 | 如何处理 |
+| --- | --- |
+| `blocked` | 若为 `workspace_busy`，等待后台工作区空闲。启动前受阻会保留上次成功记录，使用前仍看 `current_artifact`。 |
+| `failed` | 已启动的构建失败时，旧 ELF 即使仍在也不可用于本轮验收。先看 `advice` 给出的首个原因。 |
+| `last_success` | 查成功时间、工具版本和日志。信息缺失时不要把未知的警告数写成零。 |
+| `recommended_action` | 这是排查建议。确认根因后按授权修改，重新执行构建并查看当前结果。 |
+
+### 本次恢复实验
+
+工具识别出 `applications/main.c` 第 5 行引用了不存在的测试头文件。快照恢复了两个文件，字节逐一核对一致。此时仍需重建。用 `studio_verify` 重新编译后，队列 13 项和 LED 16 项通过。这一结果只覆盖已登记的虚拟板测试。
+
+## 26. 读取芯片资源仪表盘
+
+> 为 Board_Lab 调用 studio_resources，导出离线仪表盘。在结果里指出 Flash、静态 RAM、LED、ADC、PWM、UART 分别用了什么资源，哪些还要核对实物。
+
+![Board_Lab 的 F407ZG 资源仪表盘。Flash 使用 32,056 字节，静态 RAM 使用 7,120 字节。](images/13-resource-board.png)
+
+传 `project="Board_Lab"`、`export=true`，打开 `export.html` 或读取 `export.json`。图中另用了第 5 节的外设配置。第 6 节的空设置不会分配这些引脚。复现时核对接线并换新工程名。
+
+**先查 `build.current`。** 若为假，只能参考静态信息。当前固件通过核对后才汇总存储占用。图中主链接分区的 Flash 占用为 3.06%，静态 RAM 为 5.43%。运行时堆和线程栈仍要另测。
+
+**再查引脚。** PA0 接 ADC1 通道 0，PA6 分配给 TIM3 通道 1。用 `studio_pinout` 对照 `conflicts`、`oscillators`、`reserved` 和现有 .ioc。F103 的独立晶振端子不按通用 GPIO 计数。静态配置不能证明接线和输出波形正确。
+
+## 27. 读串口趋势和异常计数
+
+> 先预览目标串口。获准采集后，用 capture_id 导出 studio_resources 健康趋势，对比丢包峰值与末值，检查计时回绕、重复帧和线程栈。没有观察到的字段保留未知。
+
+![合成串口示例，未接实板。消息计数在第 10 帧回退，丢包计数从 3 归零。](images/14-serial-observation.png)
+
+**上图使用合成数据。** 16 帧中，第 10 帧计时和收发计数同时回退，出现一次疑似复位。丢包峰值 3、末值 0，仍应追查。线程栈峰值 93% 需要在实际负载下复测，不能据此断定已经溢出。
+
+按第 9 节确认串口和授权。`studio_serial` 单次采集 250～30000 ms。`ok` 只说明此次通信是否完成。健康摘要见 `summary.health`，趋势最多保留 32 个数值点。普通计时回绕、重复帧与疑似复位分开记录。
+
+只有确认是预期终端并获准发送时，才用 `list thread` 等命令补充指标。旧摘要可能没有趋势。捕获记录没有自动绑定设备或固件。
+
+## 28. 赛前逐项核对标准版证据
+
+> 对 Board_Lab 读取 studio_evidence，按 competition.checks 列出有依据、需复核、待补充和不适用的项目。保留每项的理由，导出报告，单列实物验收计划。
+
+![F407ZG 模板工程的 10 项比赛检查，工具链、链接和标准版有依据，实板项待补充。](images/15-project-evidence.png)
+
+本例条款要求单片机搭载 **RT-Thread 标准版**，推荐使用 Studio。图中工程有标准版配置、参考文件、链接和构建记录。内置来源核对仅覆盖随版 5.2.1 子集。其他版本请另附对应来源。
+
+本次没有接入实板。应再记录实际芯片与接线、烧录的固件摘要、测量方法、实测结果和异常处置。可用[首板验收表](field-guide.zh-CN.md#首板验收表)记录。最终资格由主办方按具体赛事规则认定。

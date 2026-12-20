@@ -4,12 +4,12 @@
 
 ## 1. 查清板型和环境
 
-查询 `studio_status()` 与 `studio_projects()`。`studio_sdk(query="F407")` 只查本机和虚拟机型，`studio_environment(chip="STM32F407ZGT6",board="STM32F407-ATK-EXPLORER")` 对照锁定的官方索引和文件，默认只预览。区分三件事。
+查询 `studio_status()` 与 `studio_projects()`。`studio_sdk(query="F407")` 只查本机和虚拟机型，`studio_environment(chip="STM32F407ZGT6",board="STM32F407-ATK-EXPLORER")` 对照锁定的官方索引和文件，默认只预览。按以下字段判断。
 
 - `chip_id` 是支持包标识。`candidates` 与 `index_board_names` 只供复核。遇到 `blocked` 先解决具体原因。不要把用户型号悄悄改成另一个型号。
 - 不确定板型时先只传 `chip`，查看 `board_options.boards`、`clock_settings`、`uart_tx_rx`、`adc_pins`、`pwm_pins`、容量与 `stlink_download`。`board_options=null` 表示此次没有可列的内置实板选项。只有核对板型后才传 `board`。
 - `board_profile` 表示有内置实板工程生成路径。可安装某系列支持包不保证可以自动建项或下载。需移植时保留官方 BSP 版本和芯片资料，用 Studio 导入可信工程并核对实际内核版本。
-- `can_apply` 才表示计划能执行。`ready` 表示安装计划已满足文件检查。`studio_status.ready.arm_build` 是编译器响应，`ready.qemu` 另需 QEMU。工程能否构建以实际编译为准。
+- `can_apply` 才表示计划能执行。`ready` 表示安装计划已满足文件检查。`studio_status.ready.arm_build` 包括编译器响应、必需文件和路径检查，`ready.qemu` 另需 QEMU。实际体检、大包缓存和超时恢复见[环境与任务](preflight.md)。
 
 ## 2. 配环境或一次完成建项和编译
 
@@ -74,6 +74,6 @@
 
 1. 只有生成并登记的 F407ZG 实板 Debug 工程支持 `studio_flash`。传精确的 `project,chip,board,probe_serial`，其中探针序列号需为真实的 24 位十六进制。默认 `action="preview"` 全程离线，核对固件摘要、覆盖扇区、板型、探针和工具就绪状态。保留已有引导程序或数据的目标不可直接使用此直启固件。F103 和 QEMU 不进入此流程。
 2. 用户明确允许连接指定目标后才用 `action="probe",confirm=true,expected_sha256=预览.plan_sha256`。这是 SWD 连接。确认设备组、容量和现场板卡。串口、探针名、芯片组 ID 都不能替代实际封装核实。
-3. 写入前需要针对该设备和固件的明确授权。确认已有数据已按需要备份、目标和接线未变化。在 5 分钟内只用一次 `action="program"`，同参传 `confirm=true`、同一计划摘要和 `expected_uid=探测.target_uid`。写入会覆盖相关扇区并复位。区分 `program_attempted`、`programmed`、`verified` 与实测。中断、超时或结果不明时停止写入并核查，不能自动重试。
+3. 写入前需要针对该设备和固件的明确授权。确认已有数据已按需要备份、目标和接线未变化。在 5 分钟内只用一次 `action="program"`，保留目标参数并传入 `confirm=true`、同一计划摘要和 `expected_uid=探测.target_uid`。写入会覆盖相关扇区并复位。区分 `program_attempted`、`programmed`、`verified` 与实测。中断、超时或结果不明时停止写入并核查，不能自动重试。
 4. 串口先 `studio_serial(port="COM7",baud=115200,duration_ms=3000)` 预览，换成用户的明确端口。确认占用和接线，用户允许后才传 `confirm=true`。默认只收。只有确认目标运行预期 FinSH 并允许发送时才给 `commands`，最多四条，如 `["version","list thread","free","stats"]`。`include_text=true` 仅在必要时使用。不要外发原始串口文本、探针号或 UID。
-5. 外设实测另验频率、占空比、电压和逻辑。`studio_evidence(project=P,capture_id=采集.capture_id,export=true)` 可附脱敏摘要。检查异常、截断、节拍、线程栈、丢包与版本。串口记录不能自动证明是哪份固件发出的。
+5. 外设实测另验频率、占空比、电压和逻辑。`studio_evidence(project=P,capture_id=采集.capture_id,export=true)` 可附脱敏摘要。检查异常、截断、节拍、线程栈、丢包与版本。串口记录不能自动证明是哪份固件发出的。端口通信结果和板端异常分开判断，见[证据与健康](evidence.md)。

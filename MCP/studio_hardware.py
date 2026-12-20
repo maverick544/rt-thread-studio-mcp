@@ -53,29 +53,44 @@ def _digest(data):
 
 def _programmer():
     result = dict(ready=False, version=None, package=None, reason="missing", sha256=None)
+    issues = []
     for package in ("2.11.0", "1.6.0"):
+        name = _PROGRAMMER
         try:
             root = catalog._path(core.IDE, f"{_STLINK}/{package}/tools")
             cli = catalog._path(root, _PROGRAMMER)
             if not cli.is_file():
+                if root.parent.exists():
+                    issues.append(dict(package=package, file=name, reason="missing"))
                 continue
             for name, digest in _FILES.items():
                 path = catalog._path(root, name)
                 if not path.is_file() or path.stat().st_nlink != 1 or path.stat().st_size > 32*1024**2:
-                    raise ValueError("Unsupported debugger package.")
+                    issues.append(dict(package=package, file=name, reason="missing_or_invalid"))
+                    continue
                 current = core.file_sha256(path)
                 if name == _PROGRAMMER and current == _LEGACY:
                     result.update(version="2.7.0", package=package, reason="legacy_2.7.0", sha256=current)
+                    issues.append(dict(package=package, file=name, reason="legacy_2.7.0"))
                     break
                 if current != digest:
-                    raise ValueError("Debugger package differs.")
+                    issues.append(dict(package=package, file=name, reason="different"))
             else:
                 if any("bin/"+p.name not in _FILES for p in cli.parent.glob("*.dll")):
-                    raise ValueError("Unexpected debugger libraries.")
-                return cli, dict(ready=True, version="2.11.0", package=package, reason=None,
-                                 sha256=_FILES[_PROGRAMMER])
+                    issues.append(dict(package=package, file="bin", reason="unexpected_library"))
+                if any(row["package"] == package for row in issues):
+                    result = dict(ready=False, version=None, package=package, reason="unverified_package", sha256=None)
+                    continue
+                verified = dict(ready=True, version="2.11.0", package=package, reason=None,
+                                sha256=_FILES[_PROGRAMMER], checked_files=len(_FILES))
+                if issues:
+                    verified["issues"] = issues
+                return cli, verified
         except (OSError, ValueError):
+            issues.append(dict(package=package, file=name, reason="unreadable"))
             result = dict(ready=False, version=None, package=package, reason="unverified_package", sha256=None)
+    if issues:
+        result["issues"] = issues
     return None, result
 
 

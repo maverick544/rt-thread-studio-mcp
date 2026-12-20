@@ -12,7 +12,7 @@ _SOURCE = {".c", ".h", ".cc", ".cpp", ".hpp"}
 _SHIELD = re.compile(r'//[^\n]*|/\*.*?(?:\*/|\Z)|"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'', re.S)
 _DEFINE = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w{0,79})(?:[ \t]+([^\n]*))?$")
 _PIN = re.compile(r"(?i)^P([A-K])(\d{1,2})(?=$|_|-| |\()")
-_IOC = re.compile(r"(?i)^(P[A-K]\d{1,2}[^.=]{0,80})\.(Signal|GPIO_Label)$")
+_IOC = re.compile(r"(?i)^(P[A-K]\d{1,2}[^.=]{0,80}|OSC_(?:IN|OUT))\.(Signal|GPIO_Label)$")
 _GET = re.compile(r"\bGET_PIN\s*\(\s*([A-K])\s*,\s*(\d{1,3})[uU]?\s*\)")
 _HAL_PIN = re.compile(r"\bGPIO_PIN_(\d{1,3})\b")
 _BUS = re.compile(r"(?:^|_)(USART|LPUART|UART|I2C|SPI|CAN|FDCAN|ADC|TIM)([1-9]\d?)(?:_([A-Z0-9]{1,12}))?(?:$|_)")
@@ -124,26 +124,102 @@ def _bus(signal):
 
 
 def _pin_role(signal):
+    signal=signal.upper()
     bus,role=_bus(signal)
-    if bus:return bus+"_"+role if role in {"TX","RX","SCL","SDA","SCK","MISO","MOSI","NSS","CTS","RTS"} else bus
-    if signal.startswith("GPIO_"): return "GPIO"
+    if bus:
+        directed = (role in {"TX","RX","SCL","SDA","SCK","MISO","MOSI","NSS","CTS","RTS"}
+                    or (bus.startswith("TIM") and re.fullmatch(r"CH[1-9]\d?N?", role))
+                    or (bus.startswith("ADC") and re.fullmatch(r"IN[0-9]{1,2}", role)))
+        return bus+"_"+role if directed else bus
+    if signal.startswith("GPIO_") or signal=="LED":return "GPIO"
+    for side in ("IN","OUT"):
+        if signal in {"HSE_"+side,"RCC_OSC_"+side,"RCC_HSE_"+side}:return "HSE_"+side
+        if signal in {"LSE_"+side,"RCC_OSC32_"+side,"RCC_LSE_"+side}:return "LSE_"+side
     return signal
+
+
+def _pin_signal(label):
+    if _bus(label)[0]:return _pin_role(label)
+    key=label.upper().removesuffix("_PIN")
+    if key in ("HSE_IN","HSE_OUT","LSE_IN","LSE_OUT"):return key
+    if re.search(r"(?:^|_)(?:LED|KEY|BUTTON|BUZZER)\d*(?:_|$)",key):return "GPIO"
+    return ""
+
+
+def _registration(project,root,add,warn):
+    """Only trust a board profile after revalidating the registered project and critical files."""
+    import studio_board
+    record=core.HERE/"state"/"board-projects"/(project+".json")
+    if not record.is_file():
+        if (root/"board"/"profile.json").is_file():
+            warn("profile_unregistered",None,None,None,"发现未登记的 board/profile.json，未采用其中的接线。")
+        return None,[]
+    try:
+        board=studio_board.identify(project)
+    except (OSError,ValueError,KeyError,TypeError):
+        warn("profile_mismatch",None,None,None,"实板登记与当前工程不一致，未采用板级配置。请先核对关键文件。")
+        return None,[]
+    fields=("chip","board","profile","settings","clock","memory","pins","adc_channel","pwm","console")
+    profile={key:board[key] for key in fields}
+    profile["verified"]=True
+    for pin,role in profile["pins"].items():
+        signal=role+str(board["adc_channel"]) if role=="ADC1_IN" else role
+        add(pin,"board_profile","board/profile.json",0,signal=signal)
+    reserved=studio_board.RESERVED.copy()
+    special={}
+    if profile["chip"].startswith("STM32F103"):
+        reserved.difference_update({"PH0","PH1"})
+        reserved.update({"OSC_IN","OSC_OUT"})
+        if profile["chip"].startswith("STM32F103ZE"):reserved.update({"PD0","PD1"})
+        special["PC13"]="模板仅支持有限流的低有效 LED，需复核负载"
+    reasons={"PA11":"USB","PA12":"USB","PB2":"启动配置","PC13":"备份域与驱动限制",
+             "PC14":"低速晶振","PC15":"低速晶振","PD0":"晶振复用","PD1":"晶振复用",
+             "PH0":"高速晶振","PH1":"高速晶振","OSC_IN":"高速晶振","OSC_OUT":"高速晶振"}
+    reasons.update(special)
+    entries=[dict(pin=pin,reason=reasons.get(pin,"调试接口"),role=profile["pins"].get(pin))
+             for pin in sorted(reserved)]
+    return profile,entries
+
+
+def _allowed_reserved(pin,role):
+    """A declared use of a reserved terminal must agree with that particular reservation."""
+    if pin in ("PA11","PA12"):return role.startswith("USB")
+    if pin in ("PA13","PA14","PA15","PB3","PB4"):return role.startswith(("SYS_J","SYS_SW","SYS_TRACE"))
+    if pin=="PB2":return role.startswith(("BOOT","SYS_BOOT"))
+    oscillator={"PH0":"HSE_IN","PH1":"HSE_OUT","PD0":"HSE_IN","PD1":"HSE_OUT",
+                "OSC_IN":"HSE_IN","OSC_OUT":"HSE_OUT","PC14":"LSE_IN","PC15":"LSE_OUT"}
+    return role==oscillator.get(pin)
+
+
+def _role_locations(data):
+    """Check remaps both ways. Generic GPIO labels and undirected bus names are not unique."""
+    locations=defaultdict(set)
+    for pin,items in data.items():
+        for item in items:
+            role=_pin_role(item.get("signal",""))
+            bus,direction=_bus(role)
+            if bus and direction and bus.startswith(("UART","LPUART","TIM","ADC","SPI","I2C")):
+                locations[role].add(pin)
+    return locations
 
 
 def _collect_ioc(file,txt,add,warn):
     row={"file":file}
     signals={}
+    pwm=set()
     for n,line in enumerate(txt.splitlines(),1):
         if len(line)>512 or "=" not in line: continue
         k,v=(s.strip() for s in line.split("=",1))
         if k in ("Mcu.CPN","Mcu.Name","Mcu.UserName") and re.fullmatch(r"STM32[A-Za-z0-9()_ /+.\-]{3,36}",v):
             row[k[4:]]=v
         if k=="Mcu.Package" and re.fullmatch(r"(?:[A-Z]{2,12})[0-9]{1,4}[A-Z0-9_-]{0,9}",v):row["package"]=v
+        timer=re.fullmatch(r"(TIM[1-9]\d?)\.Channel-PWM Generation\d+ CH([1-9]\d?)",k)
+        if timer and v=="TIM_CHANNEL_"+timer[2]:
+            pwm.add(timer[1]+"_CH"+timer[2])
         key=_IOC.fullmatch(k)
         if not key:continue
         match=_PIN.match(key[1])
-        if not match:continue
-        pin=_pin(match[1],match[2])
+        pin=_pin(match[1],match[2]) if match else key[1].upper()
         if not pin:
             warn("invalid_pin",f"P{match[1].upper()}{match[2]}",file,n,"STM32 单组 GPIO 编号通常为 0 至 15，请核对。")
             continue
@@ -154,6 +230,7 @@ def _collect_ioc(file,txt,add,warn):
             add(pin,"ioc",file,n,signal=v)
         elif not v.startswith((".","/")):add(pin,"ioc_label",file,n,label=v)
     row["signal_pins"]=len(signals)
+    if pwm:row["pwm_channels"]=sorted(pwm)[:32]
     return row
 
 
@@ -193,7 +270,7 @@ def _collect_source(file,text,add,warn,flags,console,api,scan):
                 match=re.search(r"\b([A-Za-z_]\w{0,40})\s*=\s*$",line[:get.start()])
                 hint=match[1] if match else ""
             label=_safe_label(hint)
-            add(pin,"GET_PIN",file,n,label=label,signal=_pin_role(label) if _bus(label)[0] else "")
+            add(pin,"GET_PIN",file,n,label=label,signal=_pin_signal(label))
         for found in re.finditer(r"\bP([A-K])(\d{1,2})\b",line):
             pin=found[0]
             if pin in masks and re.search(r"\bGPIO"+found[1]+r"(?:_ODR|_BSRR|->(?:ODR|BSRR))\b",line):
@@ -231,7 +308,7 @@ def _collect_source(file,text,add,warn,flags,console,api,scan):
             pin=_pin(linked[0][-1],value[9:])
             if pin:
                 label=_safe_label(name)
-                add(pin,"HAL_pair",file,n,label=label,signal=_pin_role(label) if _bus(label)[0] else "",port_line=linked[1])
+                add(pin,"HAL_pair",file,n,label=label,signal=_pin_signal(label),port_line=linked[1])
             break
 
 
@@ -267,6 +344,8 @@ def pinout(project:str=core.DEMO,limit:int=36) -> dict:
         if file:row.update(file=file,line=line)
         warnings.append(row)
 
+    registration,reserved=_registration(project,root,add,warn)
+    reservations={r["pin"]:r for r in reserved}
     for file,txt in _files(root,scan):
         if file.lower().endswith(".ioc"):
             if len(ioc)<8:ioc.append(_collect_ioc(file,txt,add,warn))
@@ -281,6 +360,15 @@ def pinout(project:str=core.DEMO,limit:int=36) -> dict:
             _collect_source(file,txt,add,warn,flags,devices,api,scan)
 
     notes=["只检查已保存的静态声明，未展开所有条件编译、别名和重映射。多个用途须对照构建配置、原理图和实际接线复核。"]
+    if registration:
+        notes.append("板级登记与关键文件已核对。保留项说明模板的使用限制，未列出的引脚不能据此判为空闲。")
+        base_id=registration["chip"].removesuffix("T6")
+        if chip and chip.upper().removesuffix("T6")!=base_id:
+            warn("chip_mismatch",None,".settings/projcfg.ini",0,"Studio 目标与登记芯片不一致。")
+        for row in ioc:
+            part=row.get("CPN","").upper()
+            if part and not part.startswith(base_id):
+                warn("chip_mismatch",None,row["file"],0,"CubeMX 的芯片订货号与登记板型不同，请核对工程来源。")
     if not ioc:notes.append("未在受控目录找到可读取的 .ioc 文件，无法核对 CubeMX 复用配置。")
     if profile=="QEMU":notes.append("工程适配器为 QEMU，寄存器证据不代表实体板接线。")
     if len(ioc)>1:notes.append("检测到多个 .ioc 文件，映射可能对应不同板型或配置。")
@@ -301,32 +389,59 @@ def pinout(project:str=core.DEMO,limit:int=36) -> dict:
         bus=_bus(d)[0]
         if bus:bybus[bus]
     rows=[]
+    oscillators=[]
+    locations=_role_locations(data)
+    pwm={role for item in ioc for role in item.get("pwm_channels",[])}
+    if registration and registration["pwm"]:pwm.add("TIM3_CH1")
+    conflicts=[]
     for pin,items in data.items():
         signals=sorted({x["signal"] for x in items if x.get("signal")})
         labels=sorted({x["label"] for x in items if x.get("label")})
-        roles={_pin_role(r["signal"]) for r in items if r.get("signal") and r["kind"]!="HAL_GPIO"}
+        roles={_pin_role(r["signal"]) for r in items if r.get("signal")}
         mux={r["signal"] for r in items if r["kind"]=="ioc"}
+        board_role=registration["pins"].get(pin) if registration else None
         for signal in signals:
             bus=_bus(signal)[0]
             if bus:bybus[bus].add(pin)
         # E.g. an undirected HAL USART1 alternate does not contradict USART1_TX.
         keep={r for r in roles if not any(other.startswith(r+"_") for other in roles)}
         reasons=[]
-        if len(mux)>1: reasons.append("同一引脚有多条不同的 CubeMX 信号声明。")
-        elif len(keep)>1:reasons.append("静态源码和复用信号存在不同用途，需确认有效配置。")
-        elif mux and not any(s.startswith("GPIO_") for s in mux) and any(
-            x["kind"]=="GET_PIN" and re.search(r"(?:^|_)(?:LED|KEY|BUTTON|BUZZER)\d*(?:_|$)",x.get("label",""),re.I)
-            for x in items):
-            reasons.append("常用 GPIO 别名与非 GPIO 复用信号重叠，请核对当前用途。")
-        if reasons:warn("check_pin_mux",pin,None,None," ".join(reasons))
+        if len({_pin_role(m) if not m.startswith("GPIO_") else m for m in mux})>1:
+            reasons.append("同一引脚有多条不同的 CubeMX 信号声明。")
+        elif len(keep)>1:reasons.append("登记、源码或复用信号存在不同用途，需确认有效配置。")
+        output=board_role=="LED" or any(re.search(r"(?:^|_)(?:LED|BUZZER)\d*(?:_|$)",s,re.I) for s in labels)
+        button=any(re.search(r"(?:^|_)(?:KEY|BUTTON)\d*(?:_|$)",s,re.I) for s in labels)
+        if ((output and (button or any(m.upper().startswith(("GPIO_INPUT","GPIO_ANALOG","GPIO_EXTI")) for m in mux)))
+                or (button and any(m.upper().startswith("GPIO_OUTPUT") for m in mux))):
+            reasons.append("常用 GPIO 输入与输出用途不一致，请核对按键、指示灯和工作模式。")
+        for name in labels:
+            if re.search(r"(?:^|_)PWM\d*(?:_|$)",name,re.I) and _pin_role(name) in locations:
+                pwm.add(_pin_role(name))
+        for role in sorted(keep):
+            other=locations.get(role,set())-{pin}
+            if other:
+                reasons.append(role+" 同时映射到 "+"、".join(sorted(other)[:4])+"，请核对重映射和有效配置。")
+        if pin in reservations and not board_role and not all(
+                _allowed_reserved(pin,r) for r in keep or {""}):
+            reasons.append("此引脚在当前模板中受限，请核对"+reservations[pin]["reason"]+"用途。")
+        if reasons:
+            warn("check_pin_mux",pin,None,None," ".join(reasons))
+            conflicts.append(dict(pin=pin,reasons=reasons))
         # Keep both source and .ioc evidence visible even when one appears many times.
         evidence=[]
-        for r in sorted(items,key=lambda r:(r["kind"]!="ioc",r["file"],r["line"])):
+        for r in sorted(items,key=lambda r:(r["kind"] not in ("ioc","board_profile"),r["file"],r["line"])):
             if any((r["kind"],r["file"],r.get("signal"),r.get("label"))==
                    (e["kind"],e["file"],e.get("signal"),e.get("label")) for e in evidence): continue
             evidence.append(r)
             if len(evidence)>=5:break
-        rows.append(dict(pin=pin,signals=signals[:6],labels=labels[:6],review=bool(reasons),evidence=evidence))
+        clocks=sorted(role for role in keep if role.startswith(("HSE_","LSE_")))
+        if clocks or pin.startswith("OSC_"):
+            oscillators.append(dict(pin=pin,roles=clocks,review=bool(reasons),evidence=evidence))
+        if pin.startswith("OSC_"):continue  # F103 dedicated terminals are not GPIO ports.
+        usage=("oscillator" if clocks else "gpio" if "GPIO" in keep else
+               "peripheral" if any(_bus(r)[0] for r in keep) else "other")
+        rows.append(dict(pin=pin,signals=signals[:6],labels=labels[:6],review=bool(reasons),
+                         board_role=board_role,usage=usage,evidence=evidence))
     rows.sort(key=lambda r:(not r["review"],r["pin"][1],int(r["pin"][2:])))
     peripherals=[]
     for bus,pins in sorted(bybus.items())[:32]:
@@ -341,11 +456,16 @@ def pinout(project:str=core.DEMO,limit:int=36) -> dict:
             warn("console_driver_review",None,None,None,bus+" 作为控制台，但未见 "+flag+" 或同名直接设备注册，请检查驱动。")
         elif config and enabled is False and pins and not direct:
             warn("bus_flag_disabled",None,None,None,bus+" 存在引脚映射，rtconfig.h 中 "+flag+" 显式为 0，请核对是否需要该驱动。")
-        peripherals.append(dict(bus=bus,pins=sorted(pins)[:16],bsp_flag=flag,bsp_enabled=enabled,
+        channels=sorted(r for r in locations if _bus(r)[0]==bus)
+        peripherals.append(dict(bus=bus,pins=sorted(pins)[:16],channels=channels[:16],
+                                pwm_channels=sorted(pwm.intersection(channels))[:16],bsp_flag=flag,bsp_enabled=enabled,
                                 registered_in_source=direct,used_as_console=device_requested))
-    if len(bybus)>32 or len(rows)>limit or len(warnings)>18:scan["truncated"]=True
+        if len(channels)>16 or len(pins)>16:scan["truncated"]=True
+    if len(bybus)>32 or len(rows)>limit or len(warnings)>18 or len(conflicts)>32 or len(oscillators)>16:scan["truncated"]=True
     if scan["skipped"] or scan["truncated"]:notes.append("部分文件或结果按路径、大小、数量限制跳过或截断。")
     return {"ok":True,"project":project,"scope":"static","adapter":profile,"studio_chip":chip,
+            "profile":registration,"reserved":reserved,"oscillators":oscillators[:16],
+            "conflicts":conflicts[:32],"conflict_count":len(conflicts),
             "ioc":ioc,"pin_count":len(rows),"pins":rows[:limit],"peripherals":peripherals,
             "console":{"configured":sorted(declared)[:6],"selected":sorted(selected)[:6],"device_evidence":console},
             "warnings":warnings[:18],"review_count":len(warnings),"scan":scan,"notes":notes}

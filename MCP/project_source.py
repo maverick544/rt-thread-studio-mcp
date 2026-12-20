@@ -21,6 +21,10 @@ RESERVED = re.compile(r"(?i)(CON|NUL|PRN|AUX|COM[1-9]|LPT[1-9])(?:\..*)?")
 
 def path_for(project: str, relative: str, *, edit=False) -> Path:
     base=Path(core.project_info(project)["path"])
+    return checked_path(base,relative,edit=edit)
+
+def source_parts(relative: str, *, edit=False) -> list[str]:
+    """Validate a logical project path without accessing a file from an untrusted manifest."""
     if not isinstance(relative,str) or not relative or len(relative)>225:
         raise ValueError("Expected a short file path relative to the project.")
     fields=relative.replace("\\","/").split("/")
@@ -30,6 +34,11 @@ def path_for(project: str, relative: str, *, edit=False) -> Path:
         raise ValueError("Select a source in the project. Edits are limited to applications, board and rtconfig.h.")
     if PureWindowsPath(relative).suffix.lower() not in SOURCE_TYPES:
         raise ValueError("Only source, header, assembly and linker files are supported.")
+    return fields
+
+def checked_path(base: Path, relative: str, *, edit=False) -> Path:
+    """Use the same path policy for one file or a scan of a verified project root."""
+    fields=source_parts(relative,edit=edit)
     if edit and relative=="rtconfig.h" and (base/"Kconfig").is_file() and (base/".config").is_file():
         raise ValueError("This rtconfig.h is generated. Use RT-Thread Settings or the project configuration tool.")
     candidate=base

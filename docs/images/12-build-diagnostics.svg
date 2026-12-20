@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 286" role="img" aria-labelledby="title">
+<title id="title">恢复实验中的真实编译诊断，应用程序 main.c 第 5 行找不到测试头文件。</title>
+<rect width="1080" height="286" rx="18" fill="#F2F7F9"/>
+<text x="28" y="45" font-size="26" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">Recovery_Lab   /   定位编译错误</text>
+<text x="1050" y="44" font-size="22" font-weight="700" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#A64622">missing_header</text>
+<rect x="28" y="67" width="1024" height="103" rx="10" fill="#15374B" stroke="#15374B" stroke-width="1.5"/>
+<text x="49" y="106" font-size="22" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#ABDADB">applications/main.c</text>
+<text x="48" y="148" font-size="23" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#FCD5A9">5</text>
+<text x="95" y="148" font-size="24" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#FFE0B5">#include &lt;missing_sensor_lab.h&gt;</text>
+<text x="1025" y="147" font-size="23" font-weight="700" text-anchor="end" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#FFE0B5">找不到头文件</text>
+<text x="31" y="214" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">建议先查</text>
+<text x="156" y="214" font-size="22" font-weight="400" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">核对 #include 中的名称、大小写和组件宏。</text>
+<text x="31" y="258" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#135687">接着检查</text>
+<text x="156" y="258" font-size="22" font-weight="400" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">检查搜索目录与已下载的软件包。</text>
+</svg>

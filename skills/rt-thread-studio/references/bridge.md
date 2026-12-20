@@ -26,7 +26,7 @@
 
 ```powershell
 $cli = '.\scripts\studio_mcp.py'
-$envInfo = python -I -B $cli discover studio_create_project studio_read_source studio_edit_source studio_verify studio_trace | ConvertFrom-Json
+$envInfo = python -I -B $cli discover studio_preflight studio_sdk_job studio_snapshot studio_resources studio_verify studio_read_source | ConvertFrom-Json
 if (-not $envInfo.ok) { $envInfo.missing; $envInfo.errors; throw 'Check Studio installation and service version' }
 $envInfo.results.studio_status
 $envInfo.results.studio_projects
@@ -42,7 +42,7 @@ $src.result | Select-Object path,line_count,sha256
 
 `read` 要求明确工程名和文件路径。所有页面复用一个 MCP 连接，默认 `--page-lines 240`，单页过长自动缩小。`--expect-sha256` 可绑定预览摘要，适用于提交后复读，接受 64 位十六进制。任何分页版本变化都会停止，调用器不会交付混合内容。读成功后用 `result.text` 选取原文，用 `result.sha256` 填入 `expected_sha256`。服务按整份磁盘文件计算摘要，包含原始 CRLF 或 BOM。
 
-`list` 返回 `tools`，`describe` 返回 `schema`。`call` 将 MCP 返回值放在 `result` 中。`studio.cmd` 使用 `results.<工具名>`，原生 MCP 返回值通常直接是工具字段。先检查外层 `ok`，再检查具体动作是否实现，例如 `applied` 或 `current_artifact`。退出码 1 表示服务或调用失败，2 表示参数错误，124 表示超时。超时后先核对实际状态，避免重复写入。
+`list` 返回 `tools`，`describe` 返回 `schema`。`call` 将 MCP 返回值放在 `result` 中。`studio.cmd` 使用 `results.<工具名>`，原生 MCP 返回值通常直接是工具字段。先检查外层 `ok`，再检查具体动作是否实现，例如 `applied` 或 `current_artifact`。退出码 1 表示服务或调用失败，2 表示参数错误，124 表示超时。超时后先核对实际状态，避免重复写入。大包优先使用 `studio_sdk_job`，用新的调用器会话也能按 `job_id` 查进度。查询建项使用 `name`，不传 `--project`。
 
 用 `--json-file <文件>` 传大段 C 代码。文件为 UTF-8，顶层是参数对象，支持 BOM。也可用 `--json-file -` 读 stdin，或用 `--json` 直接传一个 JSON 对象。PowerShell 传中文或多行编辑建议先写为 UTF-8 文件。项目名可从 JSON 或 `--project` 给出，二者同时提供时须一致。`studio_create_project` 只用 `name` 和 `apply`。
 

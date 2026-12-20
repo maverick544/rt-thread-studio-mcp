@@ -26,7 +26,11 @@ def skill_payload(files, home):
     py = home / ".venv/Scripts/python.exe"
     note = (f"本机安装器已将此技能绑定到 `{home}`。脚本入口可使用 `{py}`，"
             "无需另装 Python 或设置环境变量。此副本忽略 RTTHREAD_MCP_HOME，显式 --home 仍然优先。")
-    copied["SKILL.md"] = doc.replace("## 定位目标", note + "\n\n## 定位目标", 1).encode("utf-8")
+    # Section titles may be edited or translated. Bind after the introduction
+    # without changing the YAML front matter or relying on a particular title.
+    intro, heading, rest = doc.partition("\n## ")
+    ensure(heading, "技能说明缺少正文标题，无法写入本机服务路径。")
+    copied["SKILL.md"] = (intro.rstrip() + "\n\n" + note + "\n" + heading + rest).encode("utf-8")
     return copied
 
 

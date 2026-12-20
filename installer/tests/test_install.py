@@ -104,8 +104,12 @@ class InstallTests(unittest.TestCase):
     def test_outputs_are_a_scoped_subset(self):
         self.assertIn("installer/wizard.py", self.files)
         self.assertIn("install.cmd", self.files)
-        self.assertEqual(len(self.skill), 9)
-        self.assertIn('references/hardware.md', self.skill)
+        self.assertEqual(set(self.skill), {
+            "SKILL.md", "agents/openai.yaml", "references/bridge.md", "references/evidence.md",
+            "references/hardware.md", "references/preflight.md", "references/waveform.md",
+            "references/workflows.md", "scripts/show_scope.py", "scripts/studio_mcp.py",
+            "scripts/verify_trace.py",
+        })
         for name in ("docs/guide.zh-CN.html","docs/guide.zh-CN.pdf","docs/field-guide.zh-CN.md",
                      "MCP/sdk-catalog.json","tools/check_board_elf.py","examples/clients/deepseek.mjs"):
             self.assertIn(name, self.files)
@@ -121,6 +125,18 @@ class InstallTests(unittest.TestCase):
         self.assertIn(str(self.home), self.skill["SKILL.md"].decode("utf8"))
         self.assertNotIn(str(self.home), self.files[f"skills/{SKILL}/SKILL.md"].decode("utf8"))
         compile(self.skill[path], path, "exec")
+
+    def test_binding_survives_heading_edits_and_fails_clearly_without_body(self):
+        key = f"skills/{SKILL}/SKILL.md"
+        intro = b"---\nname: rt-thread-studio\n---\n\nIntro"
+        body = b"\n\n## First step\n\nText\n"
+        files = {**self.files, key: intro + body}
+        bound = skill_payload(files, self.home)["SKILL.md"]
+        self.assertTrue(bound.startswith(intro + b"\n\n") and bound.endswith(body))
+        self.assertEqual(bound.count(str(self.home / ".venv/Scripts/python.exe").encode()), 1)
+        self.assertEqual(files[key], intro + body)
+        with self.assertRaises(Problem):
+            skill_payload({**files, key: intro}, self.home)
 
     def test_sandbox_ignores_machine_profile_variables(self):
         overrides = {key: str(self.temp / "excluded") for key in

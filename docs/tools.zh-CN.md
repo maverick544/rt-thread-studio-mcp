@@ -2,13 +2,13 @@
 
 [图文手册](guide.zh-CN.md) · [一键安装](install.zh-CN.md) · [跨客户端接入](clients.zh-CN.md) · [接口源码](../MCP/server.py)
 
-本版有 **39 个工具**。重点看你正在运行的服务返回的参数说明和实际结果。有些客户端会给工具名加服务前缀。
+本版有 **43 个工具**。重点看你正在运行的服务返回的参数说明和实际结果。有些客户端会给工具名加服务前缀。
 
 ## 从哪里开始
 
 | 目标 | 推荐顺序 | 做到哪一步就停 |
 | --- | --- | --- |
-| 检查电脑能否开发目标芯片 | `studio_status` → `studio_sdk` → `studio_environment` 预览 | 列出要补的包和不确定项。仅查环境不需要安装。 |
+| 检查电脑能否开发目标芯片 | `studio_status` → `studio_preflight` → `studio_environment` 预览 | 列出要补的包和不确定项。仅查环境不需要安装。 |
 | 新建可编译的实板工程 | `studio_bringup` 预览 → 确认后应用 → `studio_evidence` | 得到经过核对的构建产物。未访问物理设备。 |
 | 只生成源码 | `studio_create_board` 预览 → 确认后创建 | 新工程目录生成后即停止。需要编译时再用 `studio_build`。 |
 | 写入已核实的 F407ZG | `studio_flash` 的 `preview` → 获准后 `probe` → 单独获准后 `program` | 每一步单独核对目标。固件运行仍要实际观察。 |
@@ -40,12 +40,21 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 
 | 工具 | 用法与判断结果 |
 | --- | --- |
+| `studio_preflight` | 必传 `chip`，可选 `board`、`target` 和 `with_probe`。默认静态查看工具链、路径、芯片能力与本地依赖。`deep=true` 在临时目录编译、汇编、链接。看 `verified`、`ready`、`steps`、`blocked`。 |
+| `studio_sdk_job` | `action="start"` 加芯片和组件参数预览后台下载。保持发起连接，部分客户端关闭时会终止下载。`status` 查最新 SDK 任务，按 `job_id` 指定一项，或单独用 `name` 查实板建项阶段。`cancel` 加任务 ID 预览取消。启动与取消均须本次计划摘要和明确应用。 |
+| `studio_resources` | 传 `project`、可选 `configuration` 与 `capture_id`。查看 Flash、静态 RAM、引脚与外设、串口健康、比赛清单。`build.current=false` 时仅看静态信息。`export=true` 导出离线 HTML、JSON。 |
 | `studio_environment` | 传 `chip` 和可选的 `board`，按 `target` 检查实板或仿真依赖。`action` 可为 `install`、`cache`、`rollback`。预览仅查本机。先省略 `board` 读取 `board_options` 中的内置板名、时钟组合、引脚、存储上限与下载能力，结合原理图选用。核对 `changes`、`blocked`、`can_apply`、`packages` 与安装后的 `ready`。 |
 | `studio_create_board` | 传 `name`、`chip`、`board` 和可选的 `settings`。预览时核对 `path`、`clock`、`pins`、`memory`、`warnings`。只创建独立实板工程，不会编译或连接实物。 |
 | `studio_bringup` | 与上述建板参数相同，额外支持 `with_sdk`、`with_probe` 和 `offline`。准备环境，创建工程，编译 Debug 并核对证据。检查 `stage="complete"`、`build.summary` 与 `evidence`。已建项目改用 `studio_build` 续跑。 |
 | `studio_evidence` | 传 `project`、实际构建配置和可选的 `capture_id`。核对 `target`、`elf_sha256`、`build_summary`、`build_versions`、`reference_kernel`、`reference_consistent`、`link_audit`、`memory`、`warnings`。`export=true` 生成本机 HTML 和 JSON，路径见 `export.html`、`export.json`。不认证赛事资格。 |
 | `studio_flash` | 仅受支持的 F407ZG 实板 Debug 工程。先离线 `preview`。探测、写入分别需明确授权及 `confirm=true`，再校验计划、探针与板上标识。写入覆盖整扇区并复位。完整条件见下文。 |
 | `studio_serial` | 必传 `port` 和整数 `baud`。默认仅预览。获准后 `confirm=true` 打开指定 Windows 串口，默认不发命令。检查 `opened`、`summary`、`capture_id` 和 `summary.commands_sent`。 |
+
+### 超时、失败和导出
+
+- 大包使用 `studio_sdk_job` 先缓存。下载完成看 `successful` 和 `verified`。`request` 对照芯片与板型。后台传输短暂中断时，`retrying` 表示等待重试，`attempt` 和 `max_attempts` 显示当前包的尝试次数和上限。服务器支持有效范围时续传，返回整包则从头校验。任务结束后仍缺包时，用同一目标重新预览 `start`，取新摘要。缓存与安装分开确认。失败或意外中断时先查 `last_stage`，对照实际目录复查。若 `rollback_completed=false` 请保留暂存目录并核对安装记录。
+- 建项调用意外结束后，用 `studio_sdk_job(name="Board_Lab")` 核对 `stage`、`active`、`pending_review` 和 `project_exists`。已经创建则先检查工程。工作区忙时先等它空闲，查看最新尝试与当前可用固件。
+- `studio_serial` 的 `summary.health` 包括窗口丢包峰值和末值、疑似复位、重复、计时回绕及线程栈观察。`studio_resources` 与 `studio_evidence` 的 `competition.checks` 是逐项证据，手册第 27～28 节解释范围。
 
 ### 计划与变更
 
@@ -122,7 +131,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 | `studio_sdk` | `query` 查本机芯片、板级包、虚拟机型和调试器。`prefix_candidates` 仅是候选，`serial_ports` 仅读端口名。 |
 | `studio_packages` | 对照本地软件包索引、选择版本、依赖和工程目录，不下载安装包。 |
 | `studio_mdk_check` | 只读检查本地 Keil 工程的路径、目标、外部引用与构建钩子。 |
-| `studio_pinout` | 核对引脚宏、串口与已有 .ioc，不进行电气测量。 |
+| `studio_pinout` | 交叉核对登记板型、源码宏与 .ioc，检查 `conflicts`、`oscillators`、`reserved` 和通道。静态证据不能代替原理图。 |
 | `studio_reference` | 查本地手册、API 声明与工程实现。优先使用目标工程的实际声明。 |
 
 ## 源码与配置
@@ -134,6 +143,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 | `studio_read_source` | `start` 从 1 开始，`lines` 每页 1～300 行，至多 24,000 字符。用 `next_start` 继续。 |
 | `studio_edit_source` | 用唯一的原文和文件原始摘要预览替换。先保存 IDE 缓冲区，检查差异后再应用。新建文件需在已有的可写源码目录内，`expected_sha256="new"` 且 `old_text=""`。 |
 | `studio_configure` | 仅登记仿真工程。`LED_HALF_MS` 为 50～1000。`RT_MAIN_THREAD_STACK_SIZE` 为 1024～16384，`FINSH_THREAD_STACK_SIZE` 为 4096～16384，栈按 8 字节对齐。`RT_MAIN_THREAD_PRIORITY`、`FINSH_THREAD_PRIORITY` 为 1～29。`expected_sha256` 绑定预览的 `before`，改后重建。 |
+| `studio_snapshot` | 传 `project`。默认 `list`。`create` 预览快照，`diff` 和 `restore` 需 `snapshot_id`。创建和恢复按当前预览确认，先检查 `scope`。分页 `offset` 从 0 开始，`limit` 为 1～100。恢复前备份可用 `before_snapshot_id` 查阅。 |
 | `studio_history` | 查指定相对路径已有的本地历史副本，核对 `verified` 和 `current`。 |
 | `studio_restore_source` | 绑定当前摘要和所选历史摘要，预览后恢复。文件恢复后重新构建。 |
 
@@ -144,7 +154,7 @@ $OutputEncoding = [Text.UTF8Encoding]::new($false)
 | 工具 | 用途和注意事项 |
 | --- | --- |
 | `studio_build` | 后台导入并调用 CDT。仅构建信任的工程，配置名见工程清单。默认 `rebuild=false`。`rebuild=true` 会清理再构建，仅限已登记的 Debug 仿真工程或已登记且板级配置核验通过的 Debug 实板工程。 |
-| `studio_diagnostics` | 区分 MCP 构建日志和桌面日志，核对 `current_artifact`。 |
+| `studio_diagnostics` | 查看 `last_attempt`、`last_success`、`advice`、`recommended_action`。检查 `current_artifact`，区分 MCP 和桌面日志。 |
 | `studio_audit` | 检查应用与板级源文件是否编译、链接并保留有效段。 |
 | `studio_firmware` | 分析 ELF、段和内存。默认只分析，`action="export"` 导出已核验的 BIN、HEX 及清单。`scope` 区分仿真专用与未上板核验。导出不执行下载。 |
 | `studio_startup` | 检查初始化函数表和 FinSH 命令表，登记状态需配合运行记录判断。 |

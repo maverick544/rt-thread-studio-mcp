@@ -7,6 +7,8 @@ is run in this module. Package transactions never modify a project.
 from __future__ import annotations
 
 import hashlib
+import http.client
+import urllib.error
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -31,6 +33,7 @@ IDENT = re.compile(r"[A-Za-z0-9_][A-Za-z0-9._+-]{0,90}")
 DEVICE = re.compile(r"(?i)(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\..*)?")
 RESERVED = re.compile(r'[\x00-\x1f<>:"\\|?*]')
 BLOCK = 1024 * 1024
+MAX_CACHE_ATTEMPTS = 3
 
 
 def digest(value):
@@ -126,39 +129,138 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError("归档下载遇到重定向，请核对清单并改用预先缓存。")
 
 
-def _archive(row, offline):
-    folder = cache_root()
-    file = _ordinary(folder/package_name(row),False)
+class _TemporaryTransfer(RuntimeError):
+    """A truncated response or a temporary transport failure, never a file or validation error."""
+
+
+def _receive(operation, *args, **kwargs):
+    try:
+        return operation(*args, **kwargs)
+    except (OSError, http.client.HTTPException) as exc:
+        if isinstance(exc, urllib.error.HTTPError):
+            if exc.code not in (408, 500, 502, 503, 504):
+                raise
+            exc.close()
+        raise _TemporaryTransfer("下载时连接中断，可重新预览后台缓存或使用离线包。") from exc
+
+
+def _archive(row, offline, journal=None, started=None):
+    """Resume only private partials. Never expose unverified bytes as a ZIP or overwrite a ZIP."""
+    folder=cache_root()
+    file=_ordinary(folder/package_name(row),False)
     if file.is_file():
         require(file.stat().st_size==row["size"] and core.file_sha256(file)==row["sha256"],
                 "本地缓存与已锁定版本不符，请先将冲突文件另存。")
         return file
     require(not offline,"离线缓存缺少 "+file.name)
     folder.mkdir(parents=True,exist_ok=True)
-    _ordinary(folder)
-    require(shutil.disk_usage(folder).free > row["size"]+16*BLOCK,"没有足够空间缓存官方压缩包。")
-    opener = urllib.request.build_opener(_NoRedirect())
-    req = urllib.request.Request(package_url(row),headers={"User-Agent":"RT-Thread-Studio-MCP/2"})
-    with tempfile.TemporaryDirectory(dir=folder,prefix=".fetch-") as work:
-        temp = Path(work)/"archive.zip"
-        started=time.monotonic()
+    temp=_child(folder,".transfers")
+    temp.mkdir(exist_ok=True)
+    require(re.fullmatch(r"[0-9a-f]{64}",row["sha256"]), "无效的归档标识。")
+    part=_ordinary(temp/(row["sha256"]+".part"),False)
+    size=row["size"]
+    offset=part.stat().st_size if part.is_file() else 0
+    require(offset<=size,"暂存文件大于清单，请先保留并移出异常文件。")
+    if journal:
+        journal.check()
+    if offset<size:
+        require(shutil.disk_usage(folder).free>size-offset+16*BLOCK,"没有足够空间缓存官方压缩包。")
+        opener=urllib.request.build_opener(_NoRedirect())
+        headers={"User-Agent":"RT-Thread-Studio-MCP/3","Accept-Encoding":"identity"}
+        if offset:
+            headers["Range"]="bytes="+str(offset)+"-"
+        if started is None:
+            started=time.monotonic()
         try:
-            with opener.open(req,timeout=45) as response,temp.open("xb") as out:
-                require(response.status==200, "官方索引下载失败。")
-                while True:
-                    chunk=response.read(BLOCK)
-                    if not chunk: break
-                    require(out.tell()+len(chunk)<=row["size"], "下载文件超出指定版本大小。")
-                    require(time.monotonic()-started<420,"支持包下载超时，改用离线缓存。")
-                    out.write(chunk)
-        except OSError as error:
-            raise RuntimeError("无法下载已锁定的支持包 "+file.name+"，可改用预检所列离线缓存。") from error
-        require(temp.stat().st_size==row["size"] and core.file_sha256(temp)==row["sha256"],
-                "官方归档大小或 SHA-256 不符，已停止。请检查是否有新版清单。")
-        _ordinary(folder)
-        require(not os.path.lexists(file),"缓存目录发生变化，重新预览。")
-        temp.rename(file)
+            req=urllib.request.Request(package_url(row),headers=headers)
+            try:
+                response=_receive(opener.open,req,timeout=45)
+            except urllib.error.HTTPError as exc:
+                if not offset or exc.code!=416:
+                    raise
+                exc.close()
+                if journal:
+                    journal.check()
+                headers.pop("Range")
+                response=_receive(opener.open,urllib.request.Request(package_url(row),headers=headers),timeout=45)
+                offset=0
+            with response:
+                if response.status==206:
+                    require(offset and response.headers.get("Content-Range")==f"bytes {offset}-{size-1}/{size}",
+                            "续传范围与清单不符，已停止下载。")
+                else:
+                    require(response.status==200,"官方索引下载失败。")
+                    offset=0  # A server may ignore Range and return the complete archive.
+                if journal:
+                    journal.progress(offset,size,offset,force=True)
+                _ordinary(part,False)
+                with part.open("r+b" if part.exists() else "xb") as out:
+                    if offset:
+                        require(os.fstat(out.fileno()).st_size==offset,"暂存文件已发生变化，请重新预览。")
+                        out.seek(offset)
+                    else:
+                        out.truncate(0)
+                    while True:
+                        if journal:
+                            journal.check()
+                        chunk=_receive(response.read,128*1024)
+                        if not chunk:break
+                        require(out.tell()+len(chunk)<=size,"下载文件超出指定版本大小。")
+                        deadline=3600 if journal and journal.doc["background"] else 420
+                        require(time.monotonic()-started<deadline,"支持包下载超时，可重新预览后台缓存。")
+                        out.write(chunk)
+                        if journal:
+                            journal.progress(out.tell(),size,offset)
+                    out.flush()
+                    os.fsync(out.fileno())
+        except (OSError,http.client.HTTPException) as error:
+            if journal:
+                journal.check()
+            raise RuntimeError("无法下载已锁定的支持包 "+file.name+"。可重新预览后台缓存，或使用离线包。") from error
+    _ordinary(part,False)
+    if journal:
+        journal.check()
+        journal.update("verifying",current_bytes=part.stat().st_size,current_total=size)
+    if part.stat().st_size<size:
+        raise _TemporaryTransfer("下载未完成，下次缓存会尝试续传。")
+    require(part.stat().st_size==size,"暂存文件与指定大小不符，请核对。")
+    if core.file_sha256(part)!=row["sha256"]:
+        # Retain a mismatched response for inspection. Never reuse it as a cache entry.
+        _ordinary(part,False).rename(temp/("rejected-"+uuid.uuid4().hex+".part"))
+        raise ValueError("官方归档 SHA-256 不符，未发布缓存。请核对清单或重新获取。")
+    if journal:
+        journal.check()
+    _ordinary(folder)
+    require(not os.path.lexists(file),"缓存目录发生变化，重新预览。")
+    _ordinary(part,False).rename(file)
     return file
+
+
+def fetch_all(plan,packages,journal):
+    files={}
+    for key in plan["changes"]:
+        row=packages[key]
+        journal.check()
+        attempts=MAX_CACHE_ATTEMPTS if journal.doc["background"] and not plan["offline"] else 1
+        started=time.monotonic()
+        for attempt in range(1,attempts+1):
+            journal.check()
+            journal.update("checking",package=key,current_bytes=0,current_total=row["size"],resumed_bytes=0,
+                           attempt=attempt,max_attempts=attempts)
+            try:
+                files[key]=_archive(row,plan["offline"],journal,started)
+                break
+            except _TemporaryTransfer:
+                journal.check()
+                if attempt==attempts or time.monotonic()-started>=3600:
+                    raise
+                journal.update("retrying")
+                # Keep cancellation responsive while waiting one or two seconds.
+                for _ in range(5*attempt):
+                    journal.check()
+                    time.sleep(.2)
+        journal.cached(key,row["size"] if next(p for p in plan["packages"] if p["id"]==key)["cache"]=="absent" else 0)
+    return files
 
 
 def _members(archive, row):
@@ -295,12 +397,21 @@ def _undo(packages, request, token):
 
 def apply_packages(plan, packages):
     """Called with a fresh, hash-checked plan under the MCP process lock."""
+    from studio_sdk_job import foreground
+    if not plan["changes"]:
+        return {"applied":False,"unchanged":True}
+    with foreground(plan) as journal:
+        result=_apply(plan,packages,journal)
+        result["job_id"]=journal.doc["job_id"]
+        return result
+
+
+def _apply(plan,packages,journal):
     if plan["action"]=="rollback":
+        journal.update("reverting",batch=plan["batch"])
         return _undo(packages,plan["request"],plan["batch"])
     ids=plan["changes"]
-    if not ids:
-        return {"applied":False,"unchanged":True}
-    files={key:_archive(packages[key],plan["offline"]) for key in ids}
+    files=fetch_all(plan,packages,journal)
     if plan["action"]=="cache":
         return {"applied":True,"cached":ids}
     require(not busy(),"已保留下载缓存。请关闭 Studio 后重新预览和安装。")
@@ -316,6 +427,7 @@ def apply_packages(plan, packages):
     cleanup=True
     try:
         for number,key in enumerate(ids):
+            journal.update("extracting",package=key,batch=event["batch"])
             _extract(packages[key],files[key],staging/str(number))
         require(not busy(),"安装期间工作区被占用，请重新预览。")
         for number,key in enumerate(ids):
@@ -324,12 +436,17 @@ def apply_packages(plan, packages):
             require(not os.path.lexists(dest),"出现同名支持包，保留原有目录。")
             dest.parent.mkdir(parents=True,exist_ok=True)
             src=staging/str(number)
+            journal.update("publishing",package=key,published=ids[:number])
             require(install_path(row)==dest,"支持包目录已发生变化。")
             core.publish_directory(src,dest,verify=lambda: tree_digest(src,row)==row["tree"])
             moved.append((src,dest))
         require(history()==recorded,"安装记录已变化。")
+        journal.update("recording",published=list(ids))
         _store(recorded+[event])
     except BaseException:
+        # Never let an unavailable progress journal prevent restoration of moved packages.
+        journal.doc.update(last_stage=journal.doc["stage"],published_before_rollback=ids[:len(moved)])
+        journal.doc.pop("published",None)
         try:
             _restore(moved)
             # If another process added or changed anything, preserve the folder for inspection.
@@ -338,8 +455,10 @@ def apply_packages(plan, packages):
                 row=packages[ids[int(src.name)]]
                 require(tree_digest(src,row)==row["tree"],"文件变化，保留 SDK 暂存目录。")
                 cleanup=True
+            journal.doc.update(published=[],rollback_completed=True)
         except BaseException as err:
             cleanup=False
+            journal.doc.update(rollback_completed=False)
             raise RuntimeError("自动恢复未完成，请核对 SDK 暂存目录 "+str(staging)) from err
         raise
     finally:

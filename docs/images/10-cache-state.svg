@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 275" role="img" aria-labelledby="title">
+<title id="title">后台下载 WARSHIPV3 板级包，校验归档后，重新预览才会安装。</title>
+<rect width="1080" height="275" rx="18" fill="#F2F7F9"/>
+<text x="30" y="45" font-size="25" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">STM32F103-ATK-WARSHIPV3</text>
+<text x="1045" y="44" font-size="22" font-weight="700" text-anchor="end" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">后台缓存   /   本次 1 个包</text>
+<rect x="26" y="70" width="1028" height="100" rx="10" fill="#FFFFFF" stroke="#D4E3E6" stroke-width="1.5"/>
+<text x="50" y="107" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">1.0.1  ·  板级支持包</text>
+<text x="1025" y="107" font-size="22" font-weight="700" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">12,624,289  /  12,624,289 B</text>
+<rect x="50" y="130" width="978" height="13" rx="7" fill="#0D8474" stroke="#0D8474" stroke-width="1.5"/>
+<rect x="28" y="191" width="230" height="57" rx="8" fill="#E1F2EE" stroke="none" stroke-width="1.5"/>
+<text x="143" y="229" font-size="23" font-weight="700" text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">01  发起任务</text>
+<path d="M262 220h25m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<rect x="292" y="191" width="230" height="57" rx="8" fill="#E1F2EE" stroke="none" stroke-width="1.5"/>
+<text x="407" y="229" font-size="23" font-weight="700" text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">02  独立下载</text>
+<path d="M526 220h25m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<rect x="556" y="191" width="230" height="57" rx="8" fill="#E1F2EE" stroke="none" stroke-width="1.5"/>
+<text x="671" y="229" font-size="23" font-weight="700" text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">03  校验通过</text>
+<path d="M790 220h25m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<rect x="820" y="191" width="230" height="57" rx="8" fill="#FFF0D8" stroke="none" stroke-width="1.5"/>
+<text x="935" y="229" font-size="23" font-weight="700" text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#975209">04  待预览安装</text>
+</svg>

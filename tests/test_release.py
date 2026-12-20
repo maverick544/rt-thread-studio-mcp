@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import unittest
+from unittest.mock import patch
 
 REPO = Path(__file__).resolve().parents[1]
 SKILL = REPO/'skills/rt-thread-studio'
@@ -86,6 +87,23 @@ class ReplayTests(unittest.TestCase):
 
 
 class PackageTests(unittest.TestCase):
+    def test_beacon_demo_does_not_create_when_qemu_or_workspace_unavailable(self):
+        import runpy
+        create=runpy.run_path(str(EXAMPLE/'demo.py'))['create']
+        name="PreviewBeacon"
+        for ready,busy,hint in [(False,False,"QEMU"),(True,True,"workspace")]:
+            def invoke(script,args,payload=None,timeout=90):
+                if "discover" in args:
+                    return dict(results=dict(studio_status=dict(ready=dict(qemu=ready),build_workspace_active=busy),
+                                             studio_projects=dict(projects_root=str(REPO/'Projects'),projects=[])))
+                self.assertIn("studio_create_project",args)
+                self.assertFalse(payload["apply"])
+                return dict(result=dict(simulation_only=True,applied=False,project=name,path=str(REPO/'Projects'/name)))
+            with patch.dict(create.__globals__,invoke=invoke):
+                self.assertEqual(create(name,False,2)["qemu_ready"],ready)
+                with self.assertRaisesRegex(ValueError,hint):
+                    create(name,True,2)
+
     def test_template_byte_identity(self):
         idx=MCP/'templates/queue-5.2.1.json'
         folder=idx.with_suffix('')
@@ -102,7 +120,9 @@ class PackageTests(unittest.TestCase):
     def test_annotated_tool_inventory(self):
         tree=ast.parse((MCP/'server.py').read_text(encoding='utf-8'))
         funcs=[f for f in tree.body if isinstance(f,ast.FunctionDef) and f.name.startswith('studio_')]
-        self.assertEqual(39,len(funcs))
+        self.assertEqual(43,len(funcs))
+        self.assertTrue({"studio_preflight","studio_sdk_job","studio_snapshot","studio_resources"}
+                        <= {f.name for f in funcs})
         self.assertTrue({"studio_environment","studio_bringup","studio_create_board","studio_flash",
                          "studio_serial","studio_evidence"} <= {f.name for f in funcs})
         for fn in funcs:

@@ -40,6 +40,15 @@ class GuideTests(unittest.TestCase):
         table = (DOCS / "tools.zh-CN.md").read_text(encoding="utf-8")
         self.assertCountEqual(names, re.findall(r"^\| `(studio_\w+)` \|", table, re.M))
         self.assertIn(str(len(names))+" 个工具", table)
+        self.assertIn(f"`count={len(names)}`", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn(f"`count` 为 {len(names)}", (DOCS / "install.zh-CN.md").read_text(encoding="utf-8"))
+
+    def test_bridge_example_requests_every_schema_it_reads(self):
+        example = (SKILL / "references/bridge.md").read_text(encoding="utf-8")
+        queries = re.findall(r"^\$envInfo\s*=[^\n]* discover ([^|\n]+)", example, re.M)
+        reads = re.findall(r"\$envInfo\.schemas\.(studio_\w+)\.schema\b", example)
+        self.assertTrue(queries and reads)
+        self.assertFalse(set(reads) - set(queries[0].split()))
 
     def test_relative_links_work_in_installed_copy(self):
         deployed = set(json.loads((ROOT / "installer/payload.json").read_bytes())) | {"installer/payload.json"}

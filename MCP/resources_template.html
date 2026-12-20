@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$title · RT-Thread 资源仪表盘</title>
+<style>
+:root{--paper:#f3f6f6;--ink:#142e36;--muted:#49616a;--line:#d7e1e1;--teal:#007564;--amber:#9c401c;--blue:#24558c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.62 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{width:min(1120px,94%);margin:30px auto 48px}
+header,section{border-radius:17px;padding:26px 30px}
+header{background:#103b41;color:#fff;position:relative;overflow:hidden}
+header:before{content:"";position:absolute;inset:0 0 0 56%;background-image:radial-gradient(#8bdacf55 1px,transparent 1.1px);background-size:15px 15px;mask-image:linear-gradient(to right,transparent,#000)}
+header>*{position:relative}
+header .line{align-items:flex-start}
+header .mode{border:1px solid #79c4b4;color:#bff5e6;border-radius:24px;padding:4px 14px;font-weight:600}
+header .brand{letter-spacing:.08em;color:#b9e4dc;font-size:14px}
+h1,h2,h3,p,ul,figure{margin:0}
+h1{font-size:clamp(26px,4.2vw,42px);line-height:1.24;margin:16px 0 8px;letter-spacing:-.02em}
+header p{color:#e1f4f3}
+header .stamp{color:#b9e4dc;font-size:13px;margin-top:15px}
+section{background:#fff;border:1px solid var(--line);margin-top:18px}
+h2{font-size:21px;line-height:1.4;display:flex;align-items:center;gap:11px;margin-bottom:17px}
+h2 span{font:600 14px/1.3 Consolas,monospace;letter-spacing:.05em;color:var(--teal);border-right:1px solid #93b9b4;padding-right:12px}
+h3{font-size:16px;font-weight:650}
+.line{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 16px}
+.minor,small{color:var(--muted);font-size:13px;font-weight:400}
+p+p,p.minor,details{margin-top:9px}
+.columns,.cards,.plots,.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.cards,.metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:18px}
+.meter,.peripheral,figure{border:1px solid var(--line);border-radius:12px;padding:17px 20px;background:#f8fbfa;break-inside:avoid}
+.meter b{font-size:23px;color:var(--teal)}
+.meter:nth-child(2) b{color:var(--blue)}
+.meter .size{font-size:20px;font-weight:600}
+.meter .size small{font-size:15px}
+.track{border-radius:8px;background:#dce8e6;overflow:hidden;height:10px;margin:12px 0 9px}
+.track div{border-radius:inherit;height:100%;background:var(--teal)}
+.meter:nth-child(2) .track div{background:var(--blue)}
+.meter.overflow .track div{background:var(--amber)}
+.meter.no-data .track{background:repeating-linear-gradient(-45deg,#eef2f2 0 4px,#dce4e6 4px 7px)}
+.peripheral{background:white}
+.peripheral h3{color:var(--teal);font:600 16px/1.4 Consolas,monospace;letter-spacing:.04em}
+.peripheral strong{display:block;font-size:20px;margin:4px 0}
+.peripheral p{font-size:14px;color:var(--muted)}
+.badge{display:inline-block;padding:4px 11px;background:#ebf0f1;color:#49616a;font-weight:600;font-size:13px;border-radius:8px;white-space:nowrap;margin:2px 0}
+.supported{background:#daf5ea;color:#005f50}
+.review{background:#ffeadc;color:#963914}
+.pending{background:#fff2cc;color:#775400}
+.not_applicable{color:#586e75}
+.scroll{overflow:auto;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+table small{display:block}
+td,th{padding:10px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line);line-height:1.5}
+thead{background:#edf4f4;color:#38545a}
+tbody th{font:600 15px Consolas,monospace;white-space:nowrap}
+td:nth-child(3){font-size:13px;color:var(--muted)}
+tr,.checks li{break-inside:avoid}
+details{background:#f5f8f8;border-radius:10px;padding:11px 15px}
+summary{cursor:pointer;font-weight:600;color:var(--teal)}
+ul{padding-left:1.35em}
+ul li+li,details ul{margin-top:6px}
+.empty{padding:16px;border:1px dashed #b7cbcc;border-radius:10px;background:#f8fbfb;color:var(--muted)}
+.metrics{gap:1px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--line);margin-bottom:14px}
+.metrics div{padding:13px 15px;background:#f8fbfa}
+.metrics strong{display:block;font-size:20px}
+.plots{margin-top:16px}
+figure{background:white}
+figure svg{display:block;width:100%;margin:0}
+figure .scale{display:block;font:13px/1.3 Consolas,monospace;color:var(--muted)}
+figure h3{margin-bottom:10px}
+figure .line{margin:4px 0 8px}
+svg .grid{stroke:#ccdcdc}
+svg path{fill:none}
+svg .sent{stroke:var(--teal);fill:#fff;stroke-width:2.8}
+svg .received{stroke:#c45220;fill:#c45220;stroke-width:1.7}
+svg path.received{stroke-dasharray:5 4}
+svg .adc{stroke:var(--blue);fill:var(--blue);stroke-width:2}
+.key{font-size:13px;color:var(--muted);margin-right:18px}
+.key:before{content:"";display:inline-block;width:15px;height:3px;vertical-align:middle;margin-right:5px;background:var(--teal)}
+.key.received:before{background:#c45220}.key.adc:before{background:var(--blue)}
+.checks{list-style:none;padding:0;margin-top:8px}
+.checks li{display:flex;align-items:flex-start;gap:16px;padding:11px 0;margin:0;border-bottom:1px solid var(--line)}
+.checks .badge{min-width:72px;text-align:center}
+.checks p{color:var(--muted);font-size:14px}
+.notes{background:#fffdf7;border-color:#e8dec7}
+.notes li::marker{color:#af6019}
+footer{padding:20px 4px;color:var(--muted);font-size:13px}
+footer code{font-size:12px}
+@media screen and (max-width:780px){
+ main{margin:12px auto 28px}header,section{padding:19px 17px}
+ .columns,.plots{grid-template-columns:1fr}.cards,.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .meter,.peripheral,figure{padding:13px}.peripheral strong{font-size:17px}
+ .line{gap:8px}header .brand{letter-spacing:0}
+ table{min-width:530px}.checks li{gap:9px}.checks .badge{min-width:62px;padding:4px 8px}
+ h2{font-size:19px}.metrics div{padding:10px}
+}
+@media screen and (max-width:650px){
+ .scroll{overflow:visible}table,tbody{display:block;min-width:0}
+ thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ tbody tr{display:grid;grid-template-columns:1fr auto;align-items:center;padding:11px 0;gap:3px 6px;border-bottom:1px solid var(--line)}
+ td,th{display:block;padding:0;border:0}td:last-child{grid-row:1;grid-column:2}
+ td:nth-child(2),td:nth-child(3){grid-column:1 / -1}
+ tbody th{font-size:16px}td small{display:inline;margin-left:8px}
+}
+@media screen and (max-width:370px){
+ .cards{grid-template-columns:1fr;gap:8px}.peripheral{display:grid;grid-template-columns:1fr 1.4fr;padding:11px;column-gap:8px}
+ .peripheral p{grid-column:2;grid-row:1 / 3;align-self:center;font-size:13px}
+ .peripheral strong{font-size:15px;margin-bottom:0}
+}
+@media print{
+ @page{size:A4;margin:12mm}body{background:white;font-size:9.5pt;line-height:1.42;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ main{width:100%;margin:0}header,section{padding:10px 13px;margin-top:9px}
+ h1{font-size:22px;margin:5px 0}h2{font-size:17px;margin-bottom:10px}h3{font-size:14px}
+ header .stamp{margin-top:8px}.metrics,.cards{margin-top:10px}.meter b,.meter .size{font-size:17px}
+ .checks p,.minor,small,.peripheral p{font-size:9pt}.metrics strong{font-size:16px}
+ .competition,.metrics,.plots,.notes,footer{break-inside:avoid}.notes li+li{margin-top:4px}
+ header,h2,summary{break-after:avoid}.scroll{overflow:visible}table{min-width:0}
+ .columns,.plots{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cards,.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .meter,.peripheral,figure,.metrics div{padding:8px}.peripheral strong{font-size:14px}
+ td,th{padding:5px}.checks li{padding:5px 0}
+ details::details-content{content-visibility:visible;display:block}summary{list-style:none}
+ details{break-inside:avoid}details ul{columns:2;column-gap:20px;font-size:9pt}
+ details li{break-inside:avoid}details li+li{margin-top:2px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="line"><b class="brand">RT-Thread　/　芯片资源仪表盘</b><span class="mode">$mode</span></div>
+<h1>$title</h1>
+<p>$chip　·　$board　·　$configuration</p>
+<div class="line stamp"><span>$target</span><span>$stamp</span></div>
+</header>
+<section>
+<h2><span>01</span>存储与外设占用</h2>
+<div class="columns">$flash$ram</div>
+<p class="minor">$memory_note</p>
+<div class="cards">$peripherals</div>
+<p class="minor">外设统计来自静态声明。占用数量不代表设备正在运行。定时器通道本身不能证明已启用 PWM。</p>
+</section>
+<section>
+<h2><span>02</span>引脚与复用 · $conflicts 处待复核</h2>
+$pins
+$reserved
+</section>
+<section>
+<h2><span>03</span>串口健康与采样趋势</h2>
+$serial
+</section>
+<section class="competition">
+<h2><span>04</span>比赛专项检查</h2>
+<p>$contest_scope</p>
+<ul class="checks">$checks</ul>
+<p class="minor">内核参考　$reference</p>
+</section>
+<section class="notes">
+<h2><span>05</span>复核提示</h2>
+<ul>$warnings</ul>
+</section>
+<footer>
+<p>$scope</p>
+<p>ELF SHA-256　<code>$elf</code></p>
+</footer>
+</main>
+</body>
+</html>

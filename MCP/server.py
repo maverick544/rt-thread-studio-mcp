@@ -27,12 +27,37 @@ import studio_board as board_projects
 import studio_environment as environment
 import studio_hardware as hardware
 import studio_evidence as evidence
+import studio_diagnosis as diagnosis
+import studio_snapshot as snapshots
+import studio_resources as resources
+import studio_sdk_job as sdk_jobs
+import studio_preflight as preflight
 
 class StudioMCP(FastMCP):
     """Reject misspelled target names and coerced write flags before FastMCP dispatch."""
     async def list_tools(self):
         listing=await super().list_tools()
-        for t in listing:t.inputSchema["additionalProperties"]=False
+        for t in listing:
+            t.inputSchema["additionalProperties"]=False
+            props=t.inputSchema["properties"]
+            if t.name in ("studio_create_board","studio_bringup"):
+                # Inline the object for clients that cannot resolve JSON Schema references.
+                # Do not inject defaults. A missing LED polarity must never be inferred.
+                for branch in props["settings"].get("anyOf",[]):
+                    if branch.get("type")=="object":
+                        kinds={bool:"boolean",int:"integer",str:"string"}
+                        branch.update(additionalProperties=False,properties={
+                            key:{"type":kinds[type(default)]} for key,default in board_projects.DEFAULTS.items()})
+                        branch["properties"]["blink_ms"].update(description="LED half-period in milliseconds",
+                                                                 minimum=20,maximum=60000)
+                        branch["properties"]["pwm_duty"].update(description="Duty in percent",minimum=0,maximum=100)
+                        branch["properties"]["led_active_low"]["description"]="Explicit boolean required with led_pin"
+            if t.name in ("studio_environment","studio_sdk_job","studio_preflight"):
+                props["target"]["enum"]=["hardware","qemu"]
+            if t.name=="studio_sdk_job":
+                props["action"]["enum"]=["status","start","cancel"]
+            if t.name=="studio_snapshot":
+                props["action"]["enum"]=["list","create","diff","restore"]
         return listing
 
     async def call_tool(self,name,arguments):
@@ -56,13 +81,13 @@ read_only = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotent
 
 @mcp.tool(annotations=read_only)
 def studio_status() -> dict[str, Any]:
-    """Inspect Studio, toolchain versions, ready.arm_build, ready.qemu and workspace locks. ok indicates the base IDE only."""
+    """Inspect Studio, read-only compiler_check, ready.arm_build, ready.qemu and workspace locks. ok is for the base IDE. Use studio_preflight(deep=true) for a real compiler test."""
     return studio.status()
 
 @mcp.tool(annotations=read_only)
 def studio_projects() -> dict[str, Any]:
     """List local Eclipse projects, build configurations and import status."""
-    return studio.list_projects()
+    return dict(ok=True, **studio.list_projects())
 
 @mcp.tool()
 def studio_import(project: str, desktop: bool=False) -> dict[str, Any]:
@@ -87,13 +112,13 @@ def studio_test_queue(project: str) -> dict[str, Any]:
 @mcp.tool(annotations=read_only)
 def studio_sources(project: str, area: str="applications", limit:Annotated[int,Field(ge=1,le=250)]=80) -> dict[str,Any]:
     """List local project sources in applications, board, rt-thread, drivers or packages."""
-    return project_source.sources(project,area,limit)
+    return dict(ok=True, **project_source.sources(project,area,limit))
 
 @mcp.tool(annotations=read_only)
 def studio_read_source(path: str, project: str, start: Annotated[int,Field(ge=1)]=1, lines: Annotated[int,Field(ge=1,le=300)]=120) -> dict[str,Any]:
     """Read saved UTF-8 source. start >= 1 and lines = 1..300. Text is LF-normalized, sha256 covers the original file bytes including any BOM/CRLF. Follow next_start until null, keeping the same hash. Use smaller pages above 24,000 characters. Files up to 192 KiB."""
     page=project_source.read_source(path,project,start,lines)
-    return dict(page,next_start=page["end"]+1 if page["end"]<page["line_count"] else None)
+    return dict(page,ok=True,next_start=page["end"]+1 if page["end"]<page["line_count"] else None)
 
 @mcp.tool()
 def studio_edit_source(path: str, expected_sha256: str, old_text: str, new_text: str,
@@ -141,7 +166,7 @@ def studio_reference(query: str,project: str,limit:Annotated[int,Field(ge=1,le=1
 
 @mcp.tool(annotations=read_only)
 def studio_pinout(project: str,limit:Annotated[int,Field(ge=1,le=80)]=36) -> dict[str,Any]:
-    """Cross-check project pin macros, labels, UART and existing STM32CubeMX .ioc assignments. Static evidence only. Does not access hardware."""
+    """Cross-check saved project pins, UART, PWM channels, reserved pins and .ioc against the registered board where available. Static evidence only. No hardware access."""
     return pins.pinout(project,limit)
 
 @mcp.tool()
@@ -172,8 +197,8 @@ def studio_restore_source(path: str,revision: str,expected_sha256: str,project: 
 
 @mcp.tool(annotations=read_only)
 def studio_diagnostics(project:str,configuration:str="Debug",limit:Annotated[int,Field(ge=1,le=50)]=15) -> dict[str,Any]:
-    """Show the last MCP build and the desktop CDT log separately. Check current_artifact before simulation. Return error locations and remediation hints."""
-    return artifacts.diagnostics(project,configuration,limit)
+    """Compare the most recent attempt, successful build and desktop CDT log. Read current_artifact and targeted advice with locations and recovery steps. Never apply a fix automatically."""
+    return diagnosis.diagnostics(project,configuration,limit)
 
 @mcp.tool(annotations=read_only)
 def studio_audit(project:str,configuration:str="Debug",limit:Annotated[int,Field(ge=1,le=60)]=20) -> dict[str,Any]:
@@ -267,6 +292,32 @@ def studio_serial(port:str,baud:int,duration_ms:Annotated[int,Field(ge=250,le=30
 def studio_evidence(project:str,configuration:str="Debug",capture_id:str="",export:bool=False) -> dict[str,Any]:
     """Check current ELF, RT-Thread source subset, edition indicators, linked symbols, memory and available QEMU tests or an unbound serial summary. export=true writes a local HTML and JSON pair without raw logs. Does not certify hardware operation or competition compliance."""
     return evidence.evidence(project,configuration,capture_id,export)
+
+@mcp.tool()
+def studio_preflight(chip:str,board:str="",target:str="hardware",with_probe:bool=False,deep:bool=False) -> dict[str,Any]:
+    """Check ARM toolchain files, target support, expanded paths and optional local ST-LINK dependencies. deep=true compiles, assembles and links a built-in test in a temporary directory. No user code, downloads, probe or device access."""
+    return preflight.preflight(chip,board,target,with_probe,deep)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=False,idempotentHint=False,openWorldHint=True))
+def studio_sdk_job(action:str="status",chip:str="",board:str="",target:str="hardware",with_sdk:bool=True,
+                   with_probe:bool=False,job_id:str="",name:str="",apply:bool=False,expected_sha256:str="") -> dict[str,Any]:
+    """Read latest SDK job or specify job_id. With name, read a bringup stage instead. action=start previews background caching (chip required); action=cancel previews stopping it by job_id. After approval repeat with apply=true and this preview's plan_sha256 as expected_sha256. Keep the starting client connected. Hosts may end downloads on exit. On interruption check status, then preview a fresh start. No automatic install."""
+    return sdk_jobs.job(action,chip,board,target,with_sdk,with_probe,job_id,name,apply,expected_sha256)
+
+
+@mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=True,idempotentHint=False,openWorldHint=False))
+def studio_snapshot(project:str,action:str="list",snapshot_id:str="",apply:bool=False,expected_sha256:str="",
+                    limit:Annotated[int,Field(ge=1,le=100)]=30,offset:Annotated[int,Field(ge=0)]=0) -> dict[str,Any]:
+    """List or preview a local project source snapshot. Use action=create before editing. Diff by snapshot_id runs from current files (before) to the restore target (after). Create/restore require an approved identical request with apply=true and the current plan_sha256 as expected_sha256. Review scope and retained files. Keep before_snapshot_id and rebuild after restoring."""
+    return snapshots.snapshot(project,action,snapshot_id,apply,expected_sha256,limit,offset)
+
+
+@mcp.tool()
+def studio_resources(project:str,configuration:str="Debug",capture_id:str="",export:bool=False) -> dict[str,Any]:
+    """Inspect the resource dashboard and contest evidence checklist: flash, RAM, GPIO, peripherals, linked RT-Thread edition indicators and available simulation or serial health. export=true saves offline HTML and JSON. No board access. A capture is not bound to this ELF. No eligibility claims."""
+    return resources.resources(project,configuration,capture_id,export)
+
 
 if __name__=="__main__":
     mcp.run(transport="stdio")

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 303" role="img" aria-labelledby="title">
+<title id="title">两个应用文件与指定快照的差异，摘要仅展示前八位。恢复前另存现状。</title>
+<rect width="1080" height="303" rx="18" fill="#F2F7F9"/>
+<text x="28" y="43" font-size="26" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">Recovery_Lab   /   快照差异</text>
+<text x="1050" y="43" font-size="21" font-weight="400" text-anchor="end" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">2 个改动   ·   摘要显示前 8 位</text>
+<rect x="27" y="64" width="1026" height="154" rx="10" fill="#FFFFFF" stroke="#D4E3E6" stroke-width="1.5"/>
+<text x="46" y="98" font-size="21" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">文件</text>
+<text x="480" y="98" font-size="21" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">当前版本</text>
+<text x="750" y="98" font-size="21" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">恢复目标</text>
+<text x="46" y="147" font-size="23" font-weight="400" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">applications/led_pf9.c</text>
+<text x="480" y="147" font-size="23" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#975209">7acad02e</text>
+<path d="M647 139h50m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="750" y="147" font-size="23" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">c603a85c</text>
+<text x="1029" y="147" font-size="21" font-weight="400" text-anchor="end" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#975209">已修改</text>
+<text x="46" y="195" font-size="23" font-weight="400" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">applications/main.c</text>
+<text x="480" y="195" font-size="23" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#975209">a2b3389e</text>
+<path d="M647 187h50m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="750" y="195" font-size="23" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">7117335f</text>
+<text x="1029" y="195" font-size="21" font-weight="400" text-anchor="end" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#975209">已修改</text>
+<text x="35" y="268" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">确认恢复</text>
+<path d="M158 259h49m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="230" y="268" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">先保存当前版本</text>
+<path d="M418 259h49m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="491" y="268" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">恢复快照文件</text>
+<path d="M660 259h49m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<text x="732" y="268" font-size="22" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">复读差异并重新编译</text>
+</svg>

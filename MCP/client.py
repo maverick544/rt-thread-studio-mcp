@@ -19,11 +19,20 @@ METHODS={
     "history":"studio_history","restore":"studio_restore_source","diagnostics":"studio_diagnostics",
     "audit":"studio_audit","firmware":"studio_firmware","debug":"studio_debug_snapshot","console":"studio_console",
     "mdk":"studio_mdk_check","startup":"studio_startup",
-    "addr":"studio_addr2line","trace":"studio_trace","check":"studio_verify","report":"studio_report"
+    "addr":"studio_addr2line","trace":"studio_trace","check":"studio_verify","report":"studio_report",
+    "preflight":"studio_preflight","resources":"studio_resources","snapshots":"studio_snapshot","job":"studio_sdk_job"
 }
 
 def arguments(op,opt):
+    if op=="preflight":
+        return dict(chip=opt.chip,board=opt.board,target=opt.target,deep=opt.deep,with_probe=opt.with_probe)
+    if op=="job":
+        return dict(job_id=opt.job_id,name=opt.name or "")
     params={} if op in ("status","projects","sdk","create") else {"project":opt.project}
+    if op=="resources":params.update(configuration=opt.configuration,capture_id=opt.capture_id,export=opt.export)
+    if op=="snapshots":
+        params.update(action=opt.snapshot_action,snapshot_id=opt.snapshot_id,apply=opt.apply,expected_sha256=opt.expected_sha256)
+        if opt.limit is not None:params["limit"]=opt.limit
     if op in ("build","inspect","diagnostics","audit","firmware","addr","startup"): params["configuration"]=opt.configuration
     if op in ("sdk","packages","help","find"): params["query"]=opt.query
     if op in ("read","history","restore"): params["path"]=opt.path
@@ -102,6 +111,15 @@ def main():
     parser.add_argument("--query",default="")
     parser.add_argument("--limit",type=int)
     parser.add_argument("--name")
+    parser.add_argument("--chip")
+    parser.add_argument("--board",default="")
+    parser.add_argument("--target",choices=("hardware","qemu"),default="hardware")
+    parser.add_argument("--with-probe",action="store_true",help="Check local ST-LINK files, without contacting a device")
+    parser.add_argument("--deep",action="store_true",help="Test compiler, assembler and linker on a temporary sample")
+    parser.add_argument("--job-id",default="",help="Read a background job. Use --name instead for bringup progress")
+    parser.add_argument("--capture-id",default="")
+    parser.add_argument("--snapshot-action",choices=("list","create","diff","restore"),default="list")
+    parser.add_argument("--snapshot-id",default="")
     parser.add_argument("--setting")
     parser.add_argument("--value",type=int)
     parser.add_argument("--expected-sha256",default="")
@@ -122,8 +140,12 @@ def main():
     parser.add_argument("--interval-ms",type=int,default=60)
     args=parser.parse_args()
     op=args.operation
-    if op not in ("tools","status","projects","sdk","create","open") and not args.project:
+    if op not in ("tools","status","projects","sdk","create","open","preflight","job") and not args.project:
         parser.error("Use --project NAME. No example is chosen implicitly.")
+    if op=="preflight" and not args.chip:parser.error("Use preflight --chip MCU")
+    if op=="job" and (args.project or args.name and args.job_id):parser.error("Use job --name NAME or job --job-id ID.")
+    if op!="snapshots" and (args.snapshot_action!="list" or args.snapshot_id):parser.error("Use snapshots.")
+    if op!="panel" and args.action!="status":parser.error("--action is for panel. Use --snapshot-action for snapshots.")
     if op=="open" and args.project is None:args.project=""
     if op=="addr" and not args.address:parser.error("Pass --address 0x... (repeatable)")
     if op in ("read","restore","history") and not args.path: parser.error("A relative --path is required")
@@ -133,8 +155,8 @@ def main():
     if op=="restore" and (not args.expected_sha256 or not args.revision):parser.error("Specify --revision and --expected-sha256")
     if args.report and op!="check":parser.error("--report is for check")
     if args.reuse_trace and op!="report":parser.error("--reuse-trace is for report")
-    if args.apply and op not in ("create","configure","restore"):parser.error("--apply is for create, configure and restore")
-    if args.export and op!="firmware":parser.error("--export is for firmware")
+    if args.apply and op not in ("create","configure","restore","snapshots"):parser.error("--apply is for create, configure, restore and snapshots")
+    if args.export and op not in ("firmware","resources"):parser.error("--export is for firmware or resources")
     if args.rebuild and op not in ("verify","build","check"):parser.error("--rebuild is for build, verify and check")
     if op in ("led","test","panel","check","debug","console","trace","verify","results","report") and args.configuration!="Debug":
         parser.error("Use Debug for the simulation profile.")

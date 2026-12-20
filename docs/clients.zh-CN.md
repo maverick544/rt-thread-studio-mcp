@@ -4,13 +4,13 @@ Windows 用户可按[一键安装说明](install.zh-CN.md)勾选自己的客户�
 
 ## 哪些环节做过实测
 
-当前服务共 39 项。下表中注明 33 项的测试来自早期发行版，保留原验证条件。升级后先重新打开客户端，核对工具清单中含 `studio_environment`、`studio_bringup` 和 `studio_evidence`。实板操作请另读[硬件流程](../skills/rt-thread-studio/references/hardware.md)。
+当前服务共 43 项。表内的 33 项记录来自较早的版本。升级后重启客户端，用新会话检查是否发现 `studio_preflight`、`studio_sdk_job`、`studio_snapshot` 和 `studio_resources`。仍只显示旧工具时先核对启动路径。
 
 | 使用入口 | 实测范围 | 仍需在自己的环境确认 |
 | --- | --- | --- |
 | 独立智能体与[随附 Skill](../skills/rt-thread-studio/SKILL.md) | 按说明创建 `AmberPair`、修改 C、构建、仿真和时序反例。另一位智能体依据新版 Skill 处理 F103C8 引脚冲突并编译、导出和复读证据 | 客户端如何加载 Skill，能否启动本地进程 |
-| DeepSeek Harness 官方连接器 `0.3.0-rc.2` | 独立进程识别 39 个工具。预览 F103C8 环境、新建实板工程、编译、重新连接并复读证据。另建 N 信标、编辑驱动、运行 QEMU 和采样 | 未更改桌面配置、未调用云端模型。桌面会话中模型如何选工具尚未测试 |
-| JavaScript MCP SDK `1.32.3` | 工程列表、源码分页、错误恢复、读取当前验收记录 | 示例只读，不触发构建 |
+| DeepSeek Harness 官方连接器 `0.3.0-rc.2` | 识别 43 个工具。F407 和 F103 体检、仿真建项、5 文件快照、修改 LED、重连复读两份报告。旧版另做过 F103C8 建项、编译和 N 信标采样 | 未更改桌面配置、未调用云端模型。桌面会话中模型如何选工具尚未测试 |
+| JavaScript MCP SDK `1.32.3` | 43 份输入定义与 DeepSeek 一致。联调中读取差异、拒绝错误摘要、恢复、重建，再核对 QEMU 的 29 项结果 | 下方随附的 `read-only.mjs` 示例只读，不触发构建 |
 | OpenAI Agents SDK `0.28.0` 与 Python MCP 客户端 `2.4.0` | `MCPServerStdio` 列出 33 个工具，读取工程、分页和 29 项结果 | 本地客户端测试，未运行模型回合 |
 | Codex | 用户级 Skill 和 MCP 在新会话可识别，能读取源码和验收记录 | 换机后要重新配置实际路径 |
 | Claude Code `2.1.240` | 临时配置中通过 stdio 连接检查，状态为 `Connected` | 未执行模型回合 |
@@ -22,15 +22,16 @@ Windows 用户可按[一键安装说明](install.zh-CN.md)勾选自己的客户�
 
 ## 1. 把服务定义交给客户端
 
-在仓库根目录执行。每条命令只向终端打印一个片段，请选与宿主对应的一条。脚本只检查服务脚本与虚拟环境位置，不读取宿主已有设置，也不写入配置。路径是本机绝对路径，分享前请检查。
+从已配置的服务根目录打开 PowerShell。先设置 `$py`，再选一条对应宿主的命令。脚本只检查服务脚本与虚拟环境位置并打印配置片段，不读取或写入宿主设置。路径是本机绝对路径，分享前请检查。
 
 ```powershell
-python -I -B .\MCP\client_config.py codex
-python -I -B .\MCP\client_config.py claude
-python -I -B .\MCP\client_config.py cursor
-python -I -B .\MCP\client_config.py copilot
-python -I -B .\MCP\client_config.py vscode
-python -I -B .\MCP\client_config.py deepseek
+$py = '.\MCP\.venv\Scripts\python.exe'
+& $py -I -B .\MCP\client_config.py codex
+& $py -I -B .\MCP\client_config.py claude
+& $py -I -B .\MCP\client_config.py cursor
+& $py -I -B .\MCP\client_config.py copilot
+& $py -I -B .\MCP\client_config.py vscode
+& $py -I -B .\MCP\client_config.py deepseek
 ```
 
 - [Codex](https://developers.openai.com/codex/mcp/) 使用 TOML 的 `mcp_servers.rtthread_studio`。同名项已有时先检查原路径。启动和长任务超时单位为秒。
@@ -108,7 +109,7 @@ node $ds $homeMcp --create DSH_BeaconN --apply
 沿用第 2 节安装的依赖。[JavaScript 示例](../examples/clients/read-only.mjs)独立使用官方 MCP SDK。它从 48 行一页开始，比较结构化数据与 JSON 文本，特意请求 301 行，再在同一连接复读首页。预期结果包括 `rejected301=true`、`rereadMatched=true`、`checks=29`。
 
 ```powershell
-$homeMcp = (Resolve-Path .\MCP).Path
+# 沿用第 2 节已核对的 $homeMcp
 node .\examples\clients\read-only.mjs $homeMcp DSH_BeaconN
 ```
 

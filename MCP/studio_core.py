@@ -248,13 +248,15 @@ def build_versions():
 
 
 def status():
+    from studio_preflight import compiler_status
     version=registered_version()
     tools=tool_paths(())
     versions={key:_tool_version(tool) for key,tool in tools.items()}
     files=studio_components(IDE)
     base=all(files.values()) and bool(version) and versions["make"]["code"]==0
-    compiler=bool(base and versions["gcc"]["code"]==0)
-    return {"installer_workspace_active":workspace_busy(IDE/"workspace"),"ok":base,
+    check=compiler_status()
+    compiler=bool(base and versions["gcc"]["code"]==0 and check["ready"])
+    return {"installer_workspace_active":workspace_busy(IDE/"workspace"),"ok":base,"compiler_check":check,
             "ready":{"studio":base,"arm_build":compiler,"qemu":compiler and versions["qemu"]["code"]==0},
             "missing_tools":[key for key,row in versions.items() if row["code"]!=0],
             "studio_version":version,"studio":str(IDE),"components":files,"tools":versions,
@@ -309,9 +311,18 @@ def headless_launcher():
     write_when_changed(dest/relative,bundles.encode("utf-8"))
     return [LAUNCHER,"--launcher.ini",ini,"-install",engine,"-configuration",dest]
 
-def eclipse(ws, args, label):
+class WorkspaceBusy(RuntimeError):
+    """CDT has not started. The previous build remains subject to its normal checks."""
+
+
+def _require_idle(ws):
+    if workspace_busy(ws):
+        raise WorkspaceBusy("workspace_busy: Workspace is open. Wait for the build workspace to become idle and retry.")
+
+
+def eclipse(ws, args, label, *, attempt=None):
     ws.mkdir(parents=True,exist_ok=True)
-    if workspace_busy(ws): raise RuntimeError("Workspace is open. Use the separate build workspace or close the Studio window.")
+    _require_idle(ws)
     cmd=[*headless_launcher(), "--launcher.suppressErrors", "-nosplash", "-application", APP_ID,
          "-data", ws, "-no-indexer",*args]
     start=time.monotonic()
@@ -320,18 +331,30 @@ def eclipse(ws, args, label):
     # Capture partial diagnostics even on timeout and never present an earlier successful log.
     from tempfile import TemporaryFile
     with TemporaryFile(dir=HERE/"state") as output:
-        try:
-            result=sp.run(cmd,cwd=IDE,stdin=sp.DEVNULL,stdout=output,stderr=sp.STDOUT,timeout=190,
-                          creationflags=NO_WINDOW,env=process_environment())
-            detail=""
-        except sp.TimeoutExpired:
-            result=sp.CompletedProcess(cmd,124)
-            detail="\nerror: Studio headless operation timed out. Verify the build workspace and retry.\n"
+        launch=attempt.spawn if attempt else sp.Popen
+        env=process_environment()
+        _require_idle(ws)
+        with launch(cmd,cwd=IDE,stdin=sp.DEVNULL,stdout=output,stderr=sp.STDOUT,
+                    creationflags=NO_WINDOW,env=env) as process:
+            try:
+                if attempt:
+                    attempt.started()
+                result=sp.CompletedProcess(cmd,process.wait(timeout=190))
+                detail=""
+            except sp.TimeoutExpired:
+                process.kill()
+                process.wait()
+                result=sp.CompletedProcess(cmd,124)
+                detail="\nerror: Studio headless operation timed out. Verify the build workspace and retry.\n"
+            except BaseException:
+                process.kill()
+                raise
         output.seek(0)
         text=decode(output.read(32*1024*1024)).replace("\r\n","\n")+detail
         if output.read(1):
             result.returncode=125
             text=text[:10*1024*1024]+"\nerror: Studio log exceeded the bounded capture size.\n"
+    _ordinary_build_file(log, LOGS)
     log.write_text("Executable: "+str(LAUNCHER)+"\nApplication: "+APP_ID+"\nWorkspace: "+str(ws)
                    +"\nArguments: "+str(args)+"\nExit: "+str(result.returncode)+"\n"+text,encoding="utf-8")
     # Studio also prints the diagnostic dictionary as example messages. Keep
@@ -375,8 +398,18 @@ def atomic_data(path, data):
         temp.write(json.dumps(data,ensure_ascii=False,indent=2).encode("utf-8"))
         temp.flush()
         os.fsync(temp.fileno())
-    try: os.replace(dest,path)
-    finally: dest.unlink(missing_ok=True)
+    try:
+        # A concurrent Windows reader may briefly prevent replacing a complete record.
+        for delay in (.01, .02, .04, .08, .16, None):
+            try:
+                os.replace(dest,path)
+                break
+            except OSError as error:
+                if delay is None or getattr(error,"winerror",None) not in (5,32,33):
+                    raise
+                time.sleep(delay)
+    finally:
+        dest.unlink(missing_ok=True)
 
 def is_sim_project(project):
     if project==DEMO: return True
@@ -435,7 +468,8 @@ def build_context(project,configuration):
         raise ValueError("Linked build output is not supported")
     out=under(base/configuration,base)
     key=project+"-"+configuration
-    record=under(HERE/"state"/(key+".json"),HERE/"state")
+    # A link to an archived success must never reinstate a failed build.
+    record=_ordinary_build_file(HERE/"state"/(key+".json"),HERE/"state")
     return info,base,out,key,record
 
 def _regenerated_target(before,after):
@@ -452,49 +486,166 @@ def toolchain_snapshot():
     return {k:file_sha256(paths[k]) for k in ("gcc","make")}
 
 
+def _ordinary_build_file(path, root):
+    if (path != under(path, root) or path.is_symlink() or path.is_junction() or
+            (os.path.lexists(path) and (not path.is_file() or path.stat().st_nlink != 1))):
+        raise ValueError("Expected a local, unlinked build record or log.")
+    return path
+
+
+def build_history_file(project, configuration, name):
+    """Keep attempt and historical records separate from the current ELF authority."""
+    if name not in ("attempt.json", "success.json", "success.log"):
+        raise ValueError("Invalid build history entry.")
+    key=hashlib.sha256((project+"\0"+configuration).encode("utf-8")).hexdigest()[:32]
+    folder=HERE/"state"/"build-history"/key
+    for parent in (HERE/"state", folder.parent, folder):
+        if (parent.is_symlink() or parent.is_junction() or
+                (os.path.lexists(parent) and not parent.is_dir())):
+            raise ValueError("Unexpected build history folder.")
+    return _ordinary_build_file(folder/name, HERE/"state")
+
+
+def _blocked_reason(exc):
+    if isinstance(exc, WorkspaceBusy): return "workspace_busy"
+    text=str(exc).lower()
+    if "same-named project" in text: return "workspace_binding"
+    if "missing gcc" in text or "missing make" in text: return "toolchain_missing"
+    if "compiler changed" in text: return "toolchain_changed"
+    if "diagnostic" in text: return "studio_components"
+    if "inputs changed" in text: return "inputs_changed"
+    if "profile" in text or "board" in text: return "board_profile"
+    if isinstance(exc,OSError): return "launch_io"
+    return "preflight_blocked"
+
+
+class _BuildAttempt:
+    """Only an actual CDT launch retires a successful record. Keep one previous copy."""
+    def __init__(self, project, configuration, key, record):
+        self.project=project
+        self.configuration=configuration
+        self.record=record
+        self.log=LOGS/("build-"+key+".log")
+        self.blank={"project":project,"configuration":configuration,"status":"started",
+                    "timestamp":time.strftime("%Y-%m-%d %H:%M:%S")}
+        self.launched=self.done=False
+
+    def history(self, name):
+        return build_history_file(self.project, self.configuration, name)
+
+    def read_previous(self):
+        if self.record != HERE/"state"/(self.project+"-"+self.configuration+".json"):
+            raise ValueError("Unexpected build record path.")
+        _ordinary_build_file(self.record,HERE/"state")
+        _ordinary_build_file(self.log,LOGS)
+        if self.record.is_file() and self.record.stat().st_size > 512*1024:
+            raise ValueError("Unexpected build record size.")
+        self.raw=self.record.read_bytes() if self.record.is_file() else None
+        self.old=json.loads(self.raw) if self.raw is not None else {}
+        if (not isinstance(self.old,dict) or self.old.get("project",self.project)!=self.project or
+                self.old.get("configuration",self.configuration)!=self.configuration):
+            raise ValueError("Ambiguous project/configuration pair in build metadata")
+        return self.old
+
+    def note(self, status, code):
+        atomic_data(self.history("attempt.json"),
+                    dict(self.blank,status=status,code=code,launched=self.launched))
+
+    def spawn(self, *args, **kwargs):
+        from tempfile import NamedTemporaryFile
+        archive=self.history("success.json")
+        archive.parent.mkdir(parents=True,exist_ok=True)
+        # Close the gap between checking workspace availability and launching CDT.
+        # Only the current record permits checking an ELF. Retire it before spawning
+        # so even a killed MCP process cannot expose a previous success as current.
+        retire=bool(self.old and self.old.get("status","succeeded")=="succeeded")
+        if retire and self.log.is_file() and self.log.stat().st_size<=32*1024*1024:
+            data=_ordinary_build_file(self.log,LOGS).read_bytes()
+            if hashlib.sha256(data).hexdigest()==self.old.get("build_log_sha256"):
+                target=self.history("success.log")
+                with NamedTemporaryFile(dir=target.parent,delete=False) as f:
+                    temp=Path(f.name)
+                    f.write(data)
+                try: os.replace(temp,target)
+                finally: temp.unlink(missing_ok=True)
+        if (_ordinary_build_file(self.record,HERE/"state").read_bytes()
+                if self.record.is_file() else None)!=self.raw:
+            raise ValueError("Build metadata changed during preparation.")
+        _require_idle(HEADLESS)
+        if retire: os.replace(self.record,archive)
+        try:
+            proc=sp.Popen(*args,**kwargs)
+        except BaseException:
+            if retire:
+                # On Windows rename cannot replace an intervening writer's record.
+                archive.rename(self.record)
+            raise
+        self.launched=True
+        return proc
+
+    def started(self):
+        atomic_data(self.record,self.blank)
+        self.note("started","building")
+        _ordinary_build_file(self.log,LOGS).write_text(
+            f"Building {self.project}/{self.configuration}. No completed build yet.\n",encoding="utf-8")
+
+    def finish(self, meta, code):
+        self.note(meta["status"],code)
+        atomic_data(self.record,meta)
+        self.done=True
+
+    def interrupt(self, exc):
+        if self.done: return
+        if not self.launched:
+            self.note("blocked",_blocked_reason(exc))
+            return
+        # Never downgrade a launch failure to an ordinary preflight refusal.
+        meta=dict(self.blank,status="failed",reason=[str(exc)[:250]])
+        try:
+            with _ordinary_build_file(self.log,LOGS).open("a",encoding="utf-8") as f:
+                f.write("\nerror: Studio operation failed ("+type(exc).__name__+").\n")
+            meta["build_log_sha256"]=file_sha256(self.log)
+        finally:
+            self.finish(meta,"build_interrupted")
+
+
 def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expected=None):
     with exclusive():
         info,base,out,key,record=build_context(project,configuration)
-        _require_binding(info,"headless")
-        before={p.name:(p.stat().st_mtime_ns,file_sha256(under(p,out))) for p in out.glob("*.elf")}
-        old=json.loads(record.read_text(encoding="utf-8")) if record.is_file() else {}
-        if old.get("project",project)!=project or old.get("configuration",configuration)!=configuration:
-            raise ValueError("Ambiguous project/configuration pair in build metadata")
-        sim=is_sim_project(project) and configuration=="Debug"
-        hardware=False
-        if not sim and configuration=="Debug" and (HERE/"state/board-projects"/(project+".json")).is_file():
-            import studio_board
-            try:
-                hardware=bool(studio_board.identify(project)["hardware_only"])
-            except (OSError,ValueError):
-                if rebuild:raise
-        if rebuild and not (sim or hardware):
-            raise ValueError("Clean build requires a registered Debug project with an intact board profile.")
-        tools_before=toolchain_snapshot()
-        versions=build_versions()
-        if old.get("toolchain_sha256") and old["toolchain_sha256"]!=tools_before:
-            if not (sim or hardware):
-                if out.exists() and any(out.iterdir()):
-                    raise ValueError("Compiler changed. Clean this trusted project in Studio, then retry.")
-            else:
-                rebuild=True
-        starting={}
-        start_hash=build_inputs(base,info["configurations"],starting)
-        if _expected is not None and start_hash!=_expected:
-            raise ValueError("Inputs changed before the verification rebuild. Save the project and retry.")
-        # Older demo records predate the broader fingerprint. Migrate with a fresh build.
-        if sim and old and not old.get("schema") and old.get("input_hash"):
-            rebuild=True
-        args=["-import",str(base),"-cleanBuild" if rebuild else "-build",project+"/"+configuration]
-        # Invalidate the previous record before Studio starts. A compiler failure must never
-        # allow a previous .elf to be simulated, exported, or reported as the latest product.
-        blank={"project":project,"configuration":configuration,"status":"started","timestamp":time.strftime("%Y-%m-%d %H:%M:%S")}
-        atomic_data(record,blank)
-        logfile=under(LOGS/("build-"+key+".log"),LOGS)
-        if logfile.is_symlink() or (logfile.exists() and logfile.stat().st_nlink!=1): raise ValueError("Unexpected log path")
-        logfile.write_text(f"Building {project}/{configuration}. No completed build yet.\n",encoding="utf-8")
+        attempt=_BuildAttempt(project,configuration,key,record)
         try:
-            result=eclipse(HEADLESS,args,"build-"+key)
+            _require_idle(HEADLESS)
+            _require_binding(info,"headless")
+            old=attempt.read_previous()
+            before={p.name:(p.stat().st_mtime_ns,file_sha256(under(p,out))) for p in out.glob("*.elf")}
+            sim=is_sim_project(project) and configuration=="Debug"
+            hardware=False
+            if not sim and configuration=="Debug" and (HERE/"state/board-projects"/(project+".json")).is_file():
+                import studio_board
+                try:
+                    hardware=bool(studio_board.identify(project)["hardware_only"])
+                except (OSError,ValueError):
+                    if rebuild:raise
+            if rebuild and not (sim or hardware):
+                raise ValueError("Clean build requires a registered Debug project with an intact board profile.")
+            tools_before=toolchain_snapshot()
+            versions=build_versions()
+            if old.get("toolchain_sha256") and old["toolchain_sha256"]!=tools_before:
+                if not (sim or hardware):
+                    if out.exists() and any(out.iterdir()):
+                        raise ValueError("Compiler changed. Clean this trusted project in Studio, then retry.")
+                else:
+                    rebuild=True
+            starting={}
+            start_hash=build_inputs(base,info["configurations"],starting)
+            if _expected is not None and start_hash!=_expected:
+                raise ValueError("Inputs changed before the verification rebuild. Save the project and retry.")
+            # Older demo records predate the broader fingerprint. Migrate with a fresh build.
+            if sim and old and not old.get("schema") and old.get("input_hash"):
+                rebuild=True
+            args=["-import",str(base),"-cleanBuild" if rebuild else "-build",project+"/"+configuration]
+            logfile=attempt.log
+            result=eclipse(HEADLESS,args,"build-"+key,attempt=attempt)
             info=project_info(project)
             finished={}
             inputs=build_inputs(base,info["configurations"],finished)
@@ -532,6 +683,8 @@ def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expect
                 first={"reason":"Studio regenerated makefile.targets","first_seconds":result["seconds"],
                        "first_log_sha256":file_sha256(logfile),"old_sha256":starting["makefile.targets"],
                        "new_sha256":finished["makefile.targets"]}
+                attempt.finish(dict(attempt.blank,status="failed",reason=reason,
+                                    build_log_sha256=first["first_log_sha256"]),"verification_required")
                 second=build(project,configuration,True,_retry=False,_expected=inputs)
                 second["verification_rebuild"]=first
                 second["seconds"]=round(second["seconds"]+first["first_seconds"],2)
@@ -546,15 +699,14 @@ def build(project=DEMO,configuration="Debug",rebuild=False,*,_retry=True,_expect
                       "schema":2,"input_hash":inputs,"toolchain_sha256":tools_before,"elf_hashes":{Path(a["path"]).name:a["sha256"] for a in artifacts},
                       "map_hashes":{p.name:file_sha256(under(p,out)) for p in out.glob("*.map") if p.is_file() and not p.is_symlink()},
                       "build_log_sha256":file_sha256(Path(result["log"]))}
-                atomic_data(record,meta)
+                attempt.finish(meta,"built")
             else:
-                atomic_data(record,dict(blank,status="failed",reason=reason,build_log_sha256=file_sha256(logfile)))
+                attempt.finish(dict(attempt.blank,status="failed",reason=reason,build_log_sha256=file_sha256(logfile)),
+                               "timeout" if result["exit_code"]==124 else "build_failed")
             return {"ok":ok,"project":project,"configuration":configuration,"artifacts":artifacts,
                     "reasons":reason,"input_hash":inputs,"summary":report.get("summary"),"diagnostics":report["diagnostics"],**result}
-        except Exception as exc:
-            with logfile.open("a",encoding="utf-8") as failed:
-                failed.write("\nerror: Studio operation failed ("+type(exc).__name__+").\n")
-            atomic_data(record,dict(blank,status="failed",reason=[str(exc)[:250]],build_log_sha256=file_sha256(logfile)))
+        except BaseException as exc:
+            attempt.interrupt(exc)
             raise
 
 def checked_build(project=DEMO,configuration="Debug"):

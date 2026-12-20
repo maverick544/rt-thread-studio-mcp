@@ -1,6 +1,6 @@
 # RT-Thread Studio MCP
 
-让支持 MCP 的智能体在 Windows 上检查芯片环境、准备官方工具和支持包、创建 RT-Thread 标准版工程、修改 C 代码、调用 Studio 编译并核验固件。仓库提供 **39 个工具**、可独立安装的 **Agent Skill**、图文手册和可复现的 QEMU 示例。
+让支持 MCP 的智能体在 Windows 上检查芯片环境、准备官方工具和支持包、创建 RT-Thread 标准版工程、修改 C 代码、调用 Studio 编译并核验固件。仓库提供 **43 个工具**、可独立安装的 **Agent Skill**、图文手册和可复现的 QEMU 示例。
 
 Local stdio MCP server and agent skill for RT-Thread Studio. Prepare pinned SDK packages, generate and build selected STM32F1/F4 projects or run the F407 QEMU lab. Hardware actions require explicit selection and confirmation. This independent project is not affiliated with RT-Thread or ST.
 
@@ -17,6 +17,22 @@ Local stdio MCP server and agent skill for RT-Thread Studio. Prepare pinned SDK 
 安装器支持 Codex、Claude Code、Cursor、VS Code Copilot、VS Code Local 和 DeepSeek Harness 桌面配置。其他本地 stdio 客户端可选通用导出。只改所选项。保留固定服务和工具目录，安装后可以移走下载 ZIP 和解压目录。再次双击服务目录的 `install.cmd` 可检查、添加客户端或撤销最近一次接入。
 
 [安装、升级和撤销](docs/install.zh-CN.md) · [跨客户端实测](docs/clients.zh-CN.md) · [Skill 入口](skills/rt-thread-studio/SKILL.md)
+
+## 常用任务
+
+下表中的句子可直接发给已接入的智能体。把示例的芯片和工程名换成自己的。
+
+| 想做什么 | 可以这样说 |
+| --- | --- |
+| 判断这台电脑能不能编译 | 为 STM32F407ZGT6 执行 studio_preflight 深度体检，列出编译、汇编和链接三步的结果。不创建工程。 |
+| 在慢网络下载支持包 | 用 studio_sdk_job 预览 STM32F103ZET6 的缓存计划，说明来源、大小和存放位置。先不要下载。 |
+| 改代码前留一份快照 | 用 studio_snapshot 预览 Board_Lab 的源码快照。告诉我哪些文件能恢复、哪些不包含在内。 |
+| 查编译错误 | 用 studio_diagnostics 核对 Board_Lab 最近一次尝试和上次成功，给出首个错误位置和最小修复方案。 |
+| 做赛前检查 | 给 Board_Lab 导出 studio_resources 仪表盘，核对标准版、内存、引脚和构建证据。把需要实测的项目单列。 |
+
+![实板模板工程 Board_Lab 编译后导出的资源仪表盘](docs/images/13-resource-board.png)
+
+图中为本地构建数据。没有连接实板。详见[图文手册第 22～28 节](docs/guide.zh-CN.md#22-深入检查编译环境)和[全部工具索引](docs/tools.zh-CN.md)。
 
 ## 让智能体配置芯片环境
 
@@ -81,7 +97,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Check the Studio installation' }
 & $py -I -B .\MCP\configure.py --ide $ide
 ```
 
-配置仅绑定这一份仓库。运行下面的检查应看到 `ok=True` 和 `count=39`。更换 PowerShell 窗口后需重新定义变量。
+配置仅绑定这一份仓库。运行下面的检查应看到 `ok=True` 和 `count=43`。更换 PowerShell 窗口后需重新定义变量。
 
 ```powershell
 $py = '.\MCP\.venv\Scripts\python.exe'

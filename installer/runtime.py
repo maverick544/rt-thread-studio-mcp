@@ -144,7 +144,7 @@ def provision(root, ide, emit, check):
     raw = run([py, "-I", "-B", "-X", "utf8", probe, "--home", home, "--timeout", "90",
                "discover", "studio_create_project", "studio_edit_source", "studio_verify",
                "studio_environment", "studio_bringup", "studio_create_board", "studio_flash", "studio_serial",
-               "studio_evidence"],
+               "studio_evidence","studio_preflight","studio_sdk_job","studio_snapshot","studio_resources"],
               "MCP 启动与工具发现", 110, work=root)
     info = json.loads(raw)
     results = info.get("results", {})
@@ -152,7 +152,7 @@ def provision(root, ide, emit, check):
     projects = results.get("studio_projects", {})
     ensure(status and status.get("ok") and Path(status["studio"]) == ide,
            "Studio 或工具链自检失败。请核对正式安装的 Studio 2.3.1、注册信息和支持包。")
-    ensure(info.get("ok") and info.get("count", 0) >= 39 and not info.get("missing")
+    ensure(info.get("ok") and info.get("count", 0) >= 43 and not info.get("missing")
            and not info.get("errors") and Path(projects["projects_root"]) == root / "Projects",
            "工具清单或工程目录核验失败，尚未接入客户端。")
     demo = json.loads(run([py, "-I", "-B", "-X", "utf8", root / "examples/morse-beacon/demo.py",

@@ -121,6 +121,10 @@ def fits(v, rule):
     """Validate the primitive, object, array and nullable types used in these tool schemas."""
     if "anyOf" in rule:
         return any(fits(v, item) for item in rule["anyOf"])
+    if "enum" in rule and v not in rule["enum"]:
+        return False
+    if type(v) is int and (v < rule.get("minimum", v) or v > rule.get("maximum", v)):
+        return False
     kind = rule.get("type")
     if kind == "object":
         if not isinstance(v, dict) or not set(rule.get("required", ())) <= v.keys():
@@ -192,7 +196,7 @@ class Connection:
 
     def run(self, opt, args):
         hello = self.rpc("initialize", {"protocolVersion": VERSION, "capabilities": {},
-                         "clientInfo": {"name": "rt-thread-studio-skill", "version": "2.0.0"}})
+                         "clientInfo": {"name": "rt-thread-studio-skill", "version": "3.0.0"}})
         if hello["serverInfo"]["name"] != "rt-thread-studio":
             raise RuntimeError("Unexpected MCP server. Check --home.")
         self.send({"method": "notifications/initialized"})

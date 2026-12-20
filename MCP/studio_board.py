@@ -59,7 +59,8 @@ def _json(obj):
 
 
 def _choice(value, options, label):
-    if type(value) is str and value.isascii():
+    if type(value) is str and len(value) <= 128 and value.strip().isascii():
+        value = value.strip()
         for option in options:
             if value.lower() == option.lower():
                 return option
@@ -431,7 +432,7 @@ def _unchanged(folder, files):
     return current == set(files)
 
 
-def create(name, chip, board, settings=None, apply=False, expected_sha256=""):
+def create(name, chip, board, settings=None, apply=False, expected_sha256="", *, _require_idle=False):
     """Preview or atomically publish a *new* project. Never overwrite or program hardware."""
     import studio_core as core
     _check_name(name)
@@ -451,6 +452,8 @@ def create(name, chip, board, settings=None, apply=False, expected_sha256=""):
         raise ValueError("Preview the same hardware plan first and provide its plan_sha256 as expected_sha256.")
     result = dict(plan, applied=False, plan_sha256=digest, project=name, path=str(dest),
                   file_count=len(files), desktop_imported=False, simulation_only=False)
+    if (chip, board) != (plan["chip"], plan["board"]):
+        result["input"] = {"chip": chip, "board": board}
     if not apply:
         return dict(result, next_step=(
             "核对目标与引脚，获准创建后使用相同的 name、chip、board、settings 再次调用 "
@@ -468,7 +471,15 @@ def create(name, chip, board, settings=None, apply=False, expected_sha256=""):
             raise RuntimeError("Incomplete hardware project copy.")
         record.parent.mkdir(parents=True, exist_ok=True)
         _check_free(core, name, dest, _registry(core,name))
-        core.publish_directory(staged, dest, verify=lambda: _unchanged(staged, files))
+        def still_publishable():
+            same = _unchanged(staged, files)
+            if _require_idle:
+                core._require_idle(core.HEADLESS)
+            return same
+
+        if _require_idle:
+            core._require_idle(core.HEADLESS)
+        core.publish_directory(staged, dest, verify=still_publishable)
         try:
             info = core.project_info(name)
             if not info["rtt_nature"] or "Debug" not in info["configurations"]:

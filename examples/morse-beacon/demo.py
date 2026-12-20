@@ -75,6 +75,8 @@ def create(name, apply, cycles):
     status('Checking Studio and listing projects.')
     probe = bridge(['discover','studio_create_project','studio_edit_source','studio_verify',
                     'studio_read_source','studio_trace','studio_report','studio_results'])
+    studio = probe['results']['studio_status']
+    ready = studio.get('ready', {}).get('qemu') is True
     projects = probe['results']['studio_projects']
     dest = ROOT/'Projects'/name
     require(Path(projects['projects_root']).resolve()==dest.parent.resolve(), 'Unexpected project root.')
@@ -84,7 +86,10 @@ def create(name, apply, cycles):
     require(planned['simulation_only'] and not planned['applied'] and Path(planned['path'])==dest,
             'Unexpected project preview.')
     if not apply:
-        return dict(ok=True,mode='preview',project=name,applied=False,path=str(dest))
+        return dict(ok=True,mode='preview',project=name,applied=False,path=str(dest),
+                    qemu_ready=ready,build_workspace_active=studio.get('build_workspace_active'))
+    require(ready, 'QEMU is not ready. Check studio_environment for STM32F407ZG, target=qemu, with_sdk=false.')
+    require(studio.get('build_workspace_active') is False, 'Check the build workspace before creating this demo.')
     status('Creating the new simulation project '+name+'.')
     created = call('studio_create_project',name=name,apply=True)
     require(created['applied'] and created['simulation_only'] and Path(created['path'])==dest, 'Creation failed.')

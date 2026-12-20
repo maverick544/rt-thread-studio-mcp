@@ -7,7 +7,7 @@
 ## 开始前
 
 - 使用 Windows x64。先在本机正式安装 RT-Thread Studio。实测 2.3.1，需 CDT、JRE 和内置 Make。所需 ARM GCC 5.4.1、RealThread QEMU 4.2.0.4 可以在接入后由 MCP 分别准备。位置见 [tools.json](../MCP/tools.json)。本项目不分发 IDE、编译器或 QEMU。
-- 首次运行需要访问 PyPI 和 Python 运行时下载源。安装器自行准备 uv 和 Python，无需预先安装 Git、Python、Node.js，也不需要提供模型密钥。
+- 首次运行需要访问 PyPI 和 Python 运行时下载源。安装器自行准备 uv 和 Python。若从 PyPI 下载 uv 时网络出错，安装器会尝试同版本的官方 GitHub 发布包。两条路径分别核对压缩包，再核对同一份程序摘要。校验失败会停止。无需预先安装 Git、Python、Node.js，也不需要提供模型密钥。
 - 选用能运行**本地 stdio 进程**的桌面或命令行客户端。纯网页聊天窗口和运行在另一台机器上的云端智能体无法直接访问本机服务。
 - 从可信来源取得完整仓库。先保存项目并退出要配置的客户端，避免两个程序同时改写配置。不需要为此关闭其他未选中的智能体。
 
@@ -18,7 +18,7 @@
 3. 核对 **Studio 目录**。可选包含 `studio.exe` 和 `eclipsec.exe` 的目录，或包含此 `IDE` 子目录的安装根目录。
 4. 核对 **服务目录**。使用本地、可写、独立的英文空目录，例如 `D:\RTThreadStudioMCP`。已安装过可选原服务目录。不要选 IDE、下载目录、现有工程目录、网盘或目录链接。
 5. 可点 **预览** 查看配置与 Skill 的实际位置。点 **安装** 后会核验文件、建立单独的 Python 环境、连接 MCP、检查 Studio 与工程目录，并复核示例波形。自检通过后才合并所选配置。安装阶段不会编译用户工程、启动 Studio 窗口或烧录设备。
-6. 看到发现 39 个工具后，点 **复制验证口令**，重启客户端并新开对话。收到本地服务信任提示时，核对它指向本次服务目录下的 Python 和 `MCP\server.py`。
+6. 确认发现 43 个工具后，点 **复制验证口令**，重启客户端并新开对话。收到本地服务信任提示时，核对它指向本次服务目录下的 Python 和 `MCP\server.py`。
 
 > 请用 rtthread_studio 检查环境并列出工程。只调用 studio_status 和 studio_projects，不创建工程，不启动 IDE。
 
@@ -71,11 +71,11 @@ $info | Select-Object ok,count,missing,errors
 $info.results.studio_projects
 ```
 
-预期 `ok` 为真、`count` 为 39、`missing` 和 `errors` 为空。`discover studio_verify` 只读取工具说明，不执行编译。此检查验证了 Skill 脚本与本地服务的连接，客户端是否自动加载 Skill 仍要在其技能列表和新会话中确认。
+预期 `ok` 为真、`count` 为 43、`missing` 和 `errors` 为空。`discover studio_verify` 只读取工具说明，不执行编译。此检查验证了 Skill 脚本与本地服务的连接，客户端是否自动加载 Skill 仍要在其技能列表和新会话中确认。
 
 ## 按需准备芯片环境
 
-`install.cmd` 先安装服务与 Skill。第一次运行另查 `studio_status`。`ok=true` 表示基础 Studio 可用，`ready.arm_build` 反映 GCC 是否响应，`ready.qemu` 另查模拟器。只开发实板用不到 QEMU。支持包通过 [官方索引](https://github.com/RT-Thread-Studio/sdk-index)的固定版本准备，仓库仅附[清单](../MCP/sdk-catalog.json)。使用前核对相应厂商条款。
+`install.cmd` 安装服务与 Skill。第一次运行另查 `studio_status`。`ok=true` 表示基础 Studio 可用。`ready.arm_build` 还检查 Make、GCC 响应、关键文件与路径。要实际试编译，请用 `studio_preflight(deep=true)`。`ready.qemu` 另查模拟器，实板开发用不到它。支持包按[官方索引](https://github.com/RT-Thread-Studio/sdk-index)固定版本准备，仓库仅附[清单](../MCP/sdk-catalog.json)。使用前核对相应厂商条款。
 
 在智能体新对话中可直接使用以下口令。
 
@@ -119,7 +119,7 @@ $done.result | Select-Object applied,ready,installed,pending
 
 > 使用 rt-thread-studio Skill 和 rtthread_studio MCP。先核对工具和工程目录，确认 First_Beacon 不存在后创建该 F407 仿真工程，编写 PF9 低电平点亮的闪灯代码，编译并在 QEMU 上验证。报告实际的编译错误、警告、测试结果和波形采样位置。遇到同名工程就停止，不覆盖、不打开桌面窗口、不烧录。
 
-也可以在**服务目录**打开 PowerShell，通过附带的示例预览和创建另一个工程。第二条命令带 `--apply`，会实际新建、修改、编译和仿真。遇到同名工程请先检查，避免重复执行。
+也可以在**服务目录**打开 PowerShell。首先只运行第一条命令，确认 `qemu_ready=true`、工作区空闲且没有重名。若缺少模拟器，先用 `studio_environment` 预览 `chip=STM32F407ZG`、`target=qemu`、`with_sdk=false`，板名留空。第二条带 `--apply` 的命令会新建、修改、编译和仿真。
 
 ```powershell
 .\MCP\.venv\Scripts\python.exe -I -B .\examples\morse-beacon\demo.py --create Install_Beacon
@@ -168,4 +168,6 @@ $done.result | Select-Object applied,ready,installed,pending
 
 配置合并仅插入条目，保留原始字节。服务目录中的 `.rtthread-undo.json` 记录路径、摘要和插入位置，无需存放完整客户端配置。升级受管理的 Skill 时可记录上一版技能文件。请将这些本地记录留在自己的电脑上。
 
-在 Windows 隔离用户目录中测试了多客户端同时安装、重复安装、离线检查、冲突拒绝、撤销和故障回滚。对 `e62ddf7` 旧包实测了全选升级，工具从 33 项变为 39 项。7 个入口共用 6 份 Skill，原有客户端配置未被改写。升级后检查通过，重复安装写入 0 项。连续撤销两次后，原配置逐字节恢复，用户工程保留。Codex CLI 读取了注册项，Claude Code 完成连接。GitHub Copilot CLI 1.0.129 同时识别用户级服务和个人 Skill。Cursor 只做了配置文件与冲突测试，VS Code Local 核对过编辑器配置格式，均未在对话界面运行模型。DeepSeek Harness 同版官方连接器读取测试补丁中的配置后，实际创建了工程、编辑 C、编译并运行 QEMU，两次英文路径试验均通过 29 项检查。DeepSeek 测试使用隔离目录，没有改动日常桌面配置或调用云端模型。各客户端是否自动选择工具仍需在自己的新会话中确认。
+在 Windows 隔离用户目录中，首次勾选全部 7 个入口共写入 73 个文件。移走解压目录后，离线检查与重复安装成功，重复写入 0 项。已有同名服务或安装后手动改过的配置会阻止冲突操作。用原项目 `8b1f12d` 下载包升级，工具从 39 项变为 43 项，6 份 Skill 共更新 48 个文件。旧的客户端配置保留，连续撤销两次后原配置逐字节恢复，用户工程保留。应用撤销只处理接入配置与技能，固定服务仍在。
+
+新版已用同版 DeepSeek Harness 官方连接器和 JavaScript MCP SDK 交叉验证，见[跨客户端记录](clients.zh-CN.md)。之前还验证过 Codex CLI 注册、Claude Code 连接和 GitHub Copilot CLI 识别服务、技能。Cursor 与 VS Code Local 核验了配置，未在桌面对话中运行模型。各客户端是否会自动选择工具仍需在自己的新会话中确认。

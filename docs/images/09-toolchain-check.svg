@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 270" role="img" aria-labelledby="title">
+<title id="title">GCC 5.4.1 对 F407ZG 临时样例执行编译、汇编和链接，三个阶段退出码均为零。</title>
+<rect width="1080" height="270" rx="18" fill="#F2F7F9"/>
+<text x="28" y="44" font-size="26" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">STM32F407ZGT6   /   工具链深度体检</text>
+<text x="1050" y="43" font-size="22" font-weight="700" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">GCC 5.4.1    ·    verified = true</text>
+<rect x="28" y="68" width="318" height="133" rx="10" fill="#FFFFFF" stroke="#D4E3E6" stroke-width="1.5"/>
+<rect x="45" y="84" width="48" height="42" rx="9" fill="#DDF5ED" stroke="#DDF5ED" stroke-width="1.5"/>
+<text x="69" y="114" font-size="23" font-weight="700" text-anchor="middle" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">01</text>
+<text x="108" y="114" font-size="25" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">编译</text>
+<text x="325" y="112" font-size="21" font-weight="400" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">compile</text>
+<text x="46" y="171" font-size="23" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">通过</text>
+<text x="323" y="171" font-size="23" font-weight="400" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">192 ms</text>
+<path d="M351 135h25m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<rect x="382" y="68" width="318" height="133" rx="10" fill="#FFFFFF" stroke="#D4E3E6" stroke-width="1.5"/>
+<rect x="399" y="84" width="48" height="42" rx="9" fill="#DDF5ED" stroke="#DDF5ED" stroke-width="1.5"/>
+<text x="423" y="114" font-size="23" font-weight="700" text-anchor="middle" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">02</text>
+<text x="462" y="114" font-size="25" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">汇编</text>
+<text x="679" y="112" font-size="21" font-weight="400" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">assemble</text>
+<text x="400" y="171" font-size="23" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">通过</text>
+<text x="677" y="171" font-size="23" font-weight="400" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">105 ms</text>
+<path d="M705 135h25m-10 -9l10 9 -10 9" stroke="#488782" stroke-width="3" fill="none" stroke-linejoin="round"/>
+<rect x="736" y="68" width="318" height="133" rx="10" fill="#FFFFFF" stroke="#D4E3E6" stroke-width="1.5"/>
+<rect x="753" y="84" width="48" height="42" rx="9" fill="#DDF5ED" stroke="#DDF5ED" stroke-width="1.5"/>
+<text x="777" y="114" font-size="23" font-weight="700" text-anchor="middle" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">03</text>
+<text x="816" y="114" font-size="25" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#112D46">链接</text>
+<text x="1033" y="112" font-size="21" font-weight="400" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">link</text>
+<text x="754" y="171" font-size="23" font-weight="700" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#00695F">通过</text>
+<text x="1031" y="171" font-size="23" font-weight="400" text-anchor="end" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">170 ms</text>
+<text x="28" y="243" font-size="21" font-weight="400" text-anchor="start" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">本次输出</text>
+<text x="132" y="243" font-size="22" font-weight="700" text-anchor="start" font-family="Consolas, Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#135687">68,276 B  ELF</text>
+<text x="1050" y="243" font-size="21" font-weight="400" text-anchor="end" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" fill="#435F73">临时样例独立运行，未改工程、未连接设备</text>
+</svg>
